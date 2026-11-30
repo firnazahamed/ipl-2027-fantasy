@@ -21,5 +21,11 @@ __pycache__/
 .vscode/
 .idea/
 
-# Local data pulls
-data/raw/
+# Local data pulls and import previews (league data; recreate with scripts/export_*.py)
+data/
+
+# Website
+node_modules/
+.next/
+*.tsbuildinfo
+web/preview-out/

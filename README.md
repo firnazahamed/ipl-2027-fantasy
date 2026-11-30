@@ -2,7 +2,7 @@
 
 The rebuild of the SIC fantasy cricket app. Plan: "Summer is Coming 2027: Audit & Rebuild Plan" doc.
 
-This repo starts with the **scoring and standings engine**. It is pure Python with no dependencies, and later the Cloud Run ingestion job will use it. The web app (Next.js) and database (Supabase) come in Phases 1–2.
+This repo holds the **scoring and standings engine** (pure Python, no dependencies; the Cloud Run ingestion job will use it), the **Supabase schema and history import**, and the **website** (`web/`, Next.js; see `web/README.md`).
 
 ```
 config/            scoring + lineup rules as TOML (rules_2027 = rules_2026, unchanged)
@@ -10,19 +10,34 @@ sic_engine/
   models.py        source-independent match, lineup and points shapes
   scoring.py       fantasy points per player per match (ported from get_scorecard.py)
   standings.py     owner points: captain 1.5x, VC 1.2x (rounded up), subs 0.5x
+  history.py       builds database rows for 2023-2026 from the old season folders
+  sheets.py        trades, unsold pools, prices, retentions/RTM, 2019-2025 player history, 2018-2022 tables
   adapters/
-    legacy_2026.py reads the 2026 app's CSVs: regression test + history import
+    legacy_2026.py reads the 2026 app's CSVs: regression test
+    espn_json.py   reads ESPNcricinfo's structured scorecard data (live source)
+supabase/migrations/
+  001_schema.sql   tables, standings view, row-level security
+  002_grants.sql   table access for Supabase's API roles
+  003_sheets.sql   what the old apps kept in Google Sheets
 scripts/
   rescore_2026.py      rescore 2026 and compare with the old app (no deps)
-  probe_cricketdata.py check what CricketData.org's free plan returns
+  fetch_espn_sample.py save ESPN scorecard data for 2026 matches (adapter check)
+  export_sheets.py     export the league's Google Sheets to data/sheets/ (read-only)
+  export_past_seasons.py  download 2018-2025 final tables to data/past_seasons/
+  import_history.py    load everything into Supabase and verify the final tables
+  probe_cricketdata.py check what CricketData.org's free plan returns (optional)
 tests/             unit tests per rule + the 2026 regression gate
+web/               the website (Next.js on Vercel), reading from Supabase
+data/              local exports and import previews (gitignored; recreate with the scripts)
 ```
 
 ## Run
 
+Needs Python 3.11 or newer (for `tomllib`); the Cloud Run image will use 3.12.
+
 ```bash
 python3 scripts/rescore_2026.py            # expects ../../Summer-2026/ipl-2026-fantasy
-pip install pytest && python3 -m pytest    # 46 tests
+pip install pytest && python3 -m pytest    # 59 tests
 ```
 
 ## Phase 0 status
@@ -41,11 +56,16 @@ pip install pytest && python3 -m pytest    # 46 tests
 
 Match 1529290: a caught-and-bowled credited to "RS Sharma" could not be matched (Rohit vs Raghu Sharma), so Raghu Sharma missed 10 fielding points in 2026. He was in no owner's lineup that week, so no owner's points changed. From 2027, structured API data gives fielder IDs, and any unmatched fielder is flagged for the commissioner.
 
-## First commit
+## Phase 1: database
 
-```bash
-cd ~/Documents/CT/Summer-2027/sic-2027
-git init -b main && git add . && git commit -m "Phase 0: scoring engine + 2026 regression gate"
-# then create an empty private GitHub repo and:
-git remote add origin git@github.com:<you>/sic-2027.git && git push -u origin main
-```
+1. Supabase > SQL Editor > New query: paste each of `supabase/migrations/001_schema.sql`, `002_grants.sql` and
+   `003_sheets.sql` in turn, and Run. All are safe to run again.
+2. `python3 scripts/export_sheets.py` and `python3 scripts/export_past_seasons.py` (need `pip install gspread`
+   and the 2026 app's service-account key in place).
+3. `python3 scripts/import_history.py --dry-run`, then `python3 scripts/import_history.py`.
+
+The import brings in 2023-2026 as scored at the time (rules changed between seasons):
+296 matches, 7,043 player scores, 5,820 lineup rows, 7 penalties and the 2018-2026 honour board.
+From the sheets: 138 trades (2024-2026), unsold pools and prices, 2026 retentions and RTM, and points and owners
+per season back to 2019. From the old honour board's storage: 2018-2022 final tables and running totals.
+It reproduces every final table, and checks the live database's standings view against them.
