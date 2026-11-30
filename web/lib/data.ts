@@ -1,0 +1,147 @@
+// Loaders: fetch the rows each page needs. Pure shaping lives in views.ts.
+import { cache } from "react";
+import { select } from "./rest";
+
+export type Season = { year: number; competition: string; status: "setup" | "live" | "complete" };
+export type SeasonOwner = { season: number; owner: string; team_name: string };
+export type Week = { season: number; week_no: number; label: string | null; lock_at: string | null };
+export type Match = {
+  id: string; season: number; match_no: number; week_no: number | null;
+  status: "scheduled" | "live" | "complete" | "abandoned";
+  team1: string | null; team2: string | null; starts_at: string | null;
+  winner_team_no: number | null; player_of_match: string | null;
+};
+export type BatLine = { pos?: number; how: string; r: number; b: number; "4s": number; "6s": number; sr: number | null; pts: number[] };
+export type BowlLine = { o: string; m: number; r: number; w: number; econ: number | null; dots: number; wd: number; nb: number; pts: number[] };
+export type PlayerPoints = {
+  match_id: string; player_id: string; team_no: number | null;
+  batting: number; bowling: number; fielding: number; bonus: number; total: number;
+  breakdown: { bat?: BatLine; bowl?: BowlLine } | null;
+};
+export type Slot = "C" | "VC" | "XI" | "SUB" | "BENCH";
+export type Lineup = { season: number; week_no: number; owner: string; player_id: string; slot: Slot; position: number };
+export type OwnerPoints = { match_id: string; owner: string; points: number; lines: Record<string, number> | null };
+export type Adjustment = { season: number; owner: string; delta: number; reason: string; match_id: string | null };
+export type Player = { id: string; name: string };
+export type Honour = { season: number; competition: "IPL" | "WC"; place: number; owner: string };
+
+export type SeasonBundle = {
+  season: Season;
+  owners: SeasonOwner[];
+  weeks: Week[];
+  matches: Match[];
+  ownerPoints: OwnerPoints[];
+  adjustments: Adjustment[];
+  lineups: Lineup[];
+  playerPoints: PlayerPoints[];
+  players: Map<string, string>;
+};
+
+export const getSeasons = cache(async (): Promise<Season[]> =>
+  select<Season>("seasons", { order: ["year.desc"] }));
+
+/** The live season if there is one, else the latest. */
+export const getCurrentYear = cache(async (): Promise<number | null> => {
+  const seasons = await getSeasons();
+  return (seasons.find((s) => s.status === "live") ?? seasons[0])?.year ?? null;
+});
+
+export const getPlayers = cache(async (): Promise<Map<string, string>> => {
+  const rows = await select<Player>("players", { select: "id,name" });
+  return new Map(rows.map((p) => [p.id, p.name]));
+});
+
+export const getSeasonBundle = cache(async (year: number): Promise<SeasonBundle | null> => {
+  const [season] = await select<Season>("seasons", { eq: { year } });
+  if (!season) return null;
+  const [owners, weeks, matches, adjustments, lineups, players] = await Promise.all([
+    select<SeasonOwner>("season_owners", { eq: { season: year } }),
+    select<Week>("weeks", { eq: { season: year }, order: ["week_no.asc"] }),
+    select<Match>("matches", { eq: { season: year }, order: ["match_no.asc"] }),
+    select<Adjustment>("point_adjustments", { eq: { season: year } }),
+    select<Lineup>("lineups", { eq: { season: year } }),
+    getPlayers(),
+  ]);
+  const ids = matches.map((m) => m.id);
+  const [ownerPoints, playerPoints] = ids.length
+    ? await Promise.all([
+        select<OwnerPoints>("owner_match_points", { select: "match_id,owner,points,lines", in: { match_id: ids } }),
+        select<PlayerPoints>("player_match_points", {
+          select: "match_id,player_id,team_no,batting,bowling,fielding,bonus,total,breakdown", in: { match_id: ids } }),
+      ])
+    : [[], []];
+  return { season, owners, weeks, matches, ownerPoints, adjustments, lineups, playerPoints, players };
+});
+
+export const getHonours = cache(async (): Promise<Honour[]> =>
+  select<Honour>("honours", { order: ["season.desc", "place.asc"] }));
+
+export const getAllBundles = cache(async (): Promise<SeasonBundle[]> => {
+  const seasons = await getSeasons();
+  const bundles = await Promise.all(seasons.map((s) => getSeasonBundle(s.year)));
+  return bundles.filter((b): b is SeasonBundle => b !== null);
+});
+
+export const getPlayerHistory = cache(async (id: string) => {
+  const [players, points, lineups] = await Promise.all([
+    getPlayers(),
+    select<PlayerPoints>("player_match_points", { eq: { player_id: id } }),
+    select<Lineup>("lineups", { eq: { player_id: id } }),
+  ]);
+  const name = players.get(id);
+  if (!name) return null;
+  const matchIds = points.map((p) => p.match_id);
+  const matches = matchIds.length ? await select<Match>("matches", { in: { id: matchIds } }) : [];
+  return { id, name, points, lineups, matches };
+});
+
+// ── From the old apps' Google Sheets (migration 003) ─────────────────────────
+export type Role = "BAT" | "BOWL" | "AR" | "WK";
+export type SeasonPlayer = {
+  season: number; player_id: string; ipl_team: string | null; role: Role | null;
+  overseas: boolean | null; price: number | null; sold_at_auction: boolean | null; in_unsold_pool: boolean;
+  acquired: "retained" | "rtm" | null;
+};
+export type Trade = {
+  id: number; season: number; week_no: number | null; proposer: string; counterparty: string | null;
+  status: string; kind: "unsold" | "injury" | "swap" | null; note: string | null;
+};
+export type TradeItem = { trade_id: number; player_id: string; from_owner: string | null; to_owner: string | null };
+export type PlayerSeason = { player_id: string; season: number; points: number | null; owners: string[] };
+export type PastStanding = { season: number; owner: string; team_name: string | null; rank: number; points: number; cumulative: number[] };
+
+export const getSeasonPlayers = cache(async (year: number): Promise<SeasonPlayer[]> =>
+  select<SeasonPlayer>("season_players", { eq: { season: year } }));
+
+export const getTrades = cache(async (year: number): Promise<{ trades: Trade[]; items: TradeItem[] }> => {
+  const trades = await select<Trade>("trades", { eq: { season: year }, order: ["week_no.asc", "id.asc"] });
+  const items = trades.length ? await select<TradeItem>("trade_items", { in: { trade_id: trades.map((t) => t.id) } }) : [];
+  return { trades, items };
+});
+
+export const getPastStandings = cache(async (): Promise<PastStanding[]> =>
+  select<PastStanding>("past_standings", { order: ["season.desc", "rank.asc"] }));
+
+/** Everything the player profile needs beyond match rows. */
+export const getPlayerExtras = cache(async (id: string) => {
+  const [seasons, history] = await Promise.all([
+    select<SeasonPlayer>("season_players", { eq: { player_id: id }, order: ["season.desc"] }),
+    select<PlayerSeason>("player_seasons", { eq: { player_id: id }, order: ["season.asc"] }),
+  ]);
+  return { seasons, history };
+});
+
+/** Every player with a season row, for the player search. */
+export const getAllSeasonPlayers = cache(async (): Promise<SeasonPlayer[]> =>
+  select<SeasonPlayer>("season_players", { order: ["season.desc"] }));
+
+/** Seasons with sheet data (prices, pools, trades), newest first; `priced` = had an auction price list. */
+export const getMarketYears = cache(async (): Promise<{ all: number[]; priced: number[] }> => {
+  const rows = await select<{ season: number; sold_at_auction: boolean | null }>("season_players", { select: "season,sold_at_auction" });
+  const all = [...new Set(rows.map((r) => r.season))].sort((a, b) => b - a);
+  const priced = [...new Set(rows.filter((r) => r.sold_at_auction).map((r) => r.season))].sort((a, b) => b - a);
+  return { all, priced };
+});
+
+export const getAllPlayerSeasons = cache(async (): Promise<PlayerSeason[]> =>
+  select<PlayerSeason>("player_seasons", { order: ["season.asc"] }));
