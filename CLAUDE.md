@@ -24,10 +24,10 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
    2026 week 1 (bench subs and owner totals match 2026 exactly); weeks 2-3 open. The user is trying lineup,
    trade, approval and undo-sub on the real site. Delete it before loading the real 2027 season.
 2. Deployed (December 2026). Site: https://summer-is-coming-2027.vercel.app (Vercel project
-   `summer-is-coming-2027`, deployed from `web/` with `vercel deploy --prod`; not connected to Git yet;
-   sic-2027.vercel.app redirects to it). Job: Cloud Run job `sic-ingest` + schedule `sic-ingest-schedule`
+   `summer-is-coming-2027`, root directory `web`). Every push to `main` that changes `web/` redeploys it;
+   other pushes skip the build. sic-2027.vercel.app redirects to it. Job: Cloud Run job `sic-ingest` + schedule `sic-ingest-schedule`
    (us-central1, project cricinfo-273202), schedule **paused** until the season. Run once by hand: worked,
-   and the site refresh works. Still to do: user confirms Google sign-in on the live site.
+   and the site refresh works. Google sign-in works on the live site.
 3. UI polish pass (the user saved this for the end).
 4. Around February 2027: load fixtures and the draft (`jobs/README.md`, "Before the season").
 
