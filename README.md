@@ -2,7 +2,7 @@
 
 The rebuild of the SIC fantasy cricket app. Plan: "Summer is Coming 2027: Audit & Rebuild Plan" doc.
 
-This repo holds the **scoring and standings engine** (pure Python, no dependencies; the Cloud Run ingestion job will use it), the **Supabase schema and history import**, and the **website** (`web/`, Next.js; see `web/README.md`).
+This repo holds the **scoring and standings engine** (pure Python, no dependencies), the **Supabase schema and history import**, the **website** (`web/`, Next.js; see `web/README.md`) and the **2027 scoring job** (`jobs/`, Cloud Run; see `jobs/README.md`).
 
 ```
 config/            scoring + lineup rules as TOML (rules_2027 = rules_2026, unchanged)
@@ -12,6 +12,8 @@ sic_engine/
   standings.py     owner points: captain 1.5x, VC 1.2x (rounded up), subs 0.5x
   history.py       builds database rows for 2023-2026 from the old season folders
   sheets.py        trades, unsold pools, prices, retentions/RTM, 2019-2025 player history, 2018-2022 tables
+  ingest.py        the scoring job's pure steps: scorecard rows, weeks from fixtures, owner points
+  subs.py          bench substitutions (ported from the 2026 app)
   adapters/
     legacy_2026.py reads the 2026 app's CSVs: regression test
     espn_json.py   reads ESPNcricinfo's structured scorecard data (live source)
@@ -19,6 +21,8 @@ supabase/migrations/
   001_schema.sql   tables, standings view, row-level security
   002_grants.sql   table access for Supabase's API roles
   003_sheets.sql   what the old apps kept in Google Sheets
+  004_owner_actions.sql  sign-in link, squads by week, submit lineup, trades with approval, sub undo
+  005_rename_admin.sql   renames "commissioner" to "admin" in a database that already ran 001-004
 scripts/
   rescore_2026.py      rescore 2026 and compare with the old app (no deps)
   fetch_espn_sample.py save ESPN scorecard data for 2026 matches (adapter check)
@@ -26,8 +30,13 @@ scripts/
   export_past_seasons.py  download 2018-2025 final tables to data/past_seasons/
   import_history.py    load everything into Supabase and verify the final tables
   probe_cricketdata.py check what CricketData.org's free plan returns (optional)
+  load_fixtures.py     a season's matches and weeks from ESPNcricinfo (lock = first match of the week)
+  load_auction.py      squads, prices, retentions/RTM, unsold pool and owner emails from CSVs
+jobs/
+  ingest.py        the 2027 scoring job (Cloud Run), common.py shared REST + ESPN helpers
 tests/             unit tests per rule + the 2026 regression gate
-web/               the website (Next.js on Vercel), reading from Supabase
+web/               the website (Next.js on Vercel): public pages, Google sign-in, lineups, trades, admin
+Dockerfile         the scoring job's image (copies sic_engine, config, jobs only)
 data/              local exports and import previews (gitignored; recreate with the scripts)
 ```
 
@@ -37,7 +46,7 @@ Needs Python 3.11 or newer (for `tomllib`); the Cloud Run image will use 3.12.
 
 ```bash
 python3 scripts/rescore_2026.py            # expects ../../Summer-2026/ipl-2026-fantasy
-pip install pytest && python3 -m pytest    # 59 tests
+pip install pytest && python3 -m pytest    # 71 tests; 19 more need a local Postgres (tests/test_db_actions.py)
 ```
 
 ## Phase 0 status
@@ -54,12 +63,12 @@ pip install pytest && python3 -m pytest    # 59 tests
 
 ### Known 2026 data quirk
 
-Match 1529290: a caught-and-bowled credited to "RS Sharma" could not be matched (Rohit vs Raghu Sharma), so Raghu Sharma missed 10 fielding points in 2026. He was in no owner's lineup that week, so no owner's points changed. From 2027, structured API data gives fielder IDs, and any unmatched fielder is flagged for the commissioner.
+Match 1529290: a caught-and-bowled credited to "RS Sharma" could not be matched (Rohit vs Raghu Sharma), so Raghu Sharma missed 10 fielding points in 2026. He was in no owner's lineup that week, so no owner's points changed. From 2027, structured API data gives fielder IDs, and any unmatched fielder is flagged for the admin.
 
 ## Phase 1: database
 
-1. Supabase > SQL Editor > New query: paste each of `supabase/migrations/001_schema.sql`, `002_grants.sql` and
-   `003_sheets.sql` in turn, and Run. All are safe to run again.
+1. Supabase > SQL Editor > New query: paste each of `supabase/migrations/001_schema.sql`, `002_grants.sql`,
+   `003_sheets.sql`, `004_owner_actions.sql` and `005_rename_admin.sql` in turn, and Run. All are safe to run again.
 2. `python3 scripts/export_sheets.py` and `python3 scripts/export_past_seasons.py` (need `pip install gspread`
    and the 2026 app's service-account key in place).
 3. `python3 scripts/import_history.py --dry-run`, then `python3 scripts/import_history.py`.

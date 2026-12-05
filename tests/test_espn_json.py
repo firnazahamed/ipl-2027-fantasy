@@ -92,6 +92,10 @@ def test_shape_change_fails_loudly():
 SAVED = sorted(RAW.glob("*_page.json")) if RAW.exists() else []
 
 
+# The 2026 app missed these; ESPN's fielder ids get them right (see README, "Known 2026 data quirk").
+KNOWN_2026_MISSES = {("1529290", "1122621"): 10}   # Raghu Sharma's caught-and-bowled, credited to "RS Sharma"
+
+
 @pytest.mark.skipif(not SAVED or not (ROOT_2026 / "Scorecards").exists(),
                     reason="no saved ESPN pages in data/raw or 2026 data")
 @pytest.mark.parametrize("path", SAVED, ids=lambda p: p.stem)
@@ -103,6 +107,7 @@ def test_saved_page_matches_2026_points(path):
     for pid, s in stored.items():
         p = res.points.get(pid)
         got = (p.batting, p.bowling, p.fielding, p.bonus, p.total) if p else None
-        if got != (s.batting, s.bowling, s.fielding, s.bonus, s.total):
+        extra = KNOWN_2026_MISSES.get((match.match_id, pid), 0)
+        if got != (s.batting, s.bowling, s.fielding + extra, s.bonus, s.total + extra):
             diffs.append((pid, p.name if p else "?", got))
     assert diffs == []
