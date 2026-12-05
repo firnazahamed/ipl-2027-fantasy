@@ -9,7 +9,7 @@ Owner: Firnaz ("Firi" in the league), who is also the admin.
 
 Done and committed: engine, Supabase schema + full history import (2018-2026), every page of the old app
 (and more), Google sign-in, Submit Team, Submit Trade, the admin page, the 2027 scoring job, fixture and
-draft loaders. Nothing is deployed yet; the user wants everything working before any deployment.
+draft loaders. Deployed in December 2026 (see Next steps).
 
 **Checked for real (December 2026):** `npm run build` passes; Google sign-in works end to end (the Google
 provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
@@ -23,8 +23,11 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
 1. Practice season: built (`scripts/practice_season.py`, season 2099, `--reset` / `--delete`). Week 1 replays
    2026 week 1 (bench subs and owner totals match 2026 exactly); weeks 2-3 open. The user is trying lineup,
    trade, approval and undo-sub on the real site. Delete it before loading the real 2027 season.
-2. Deploy: the site to Vercel (root directory `web`, env vars in `web/.env.example`), the scoring job to
-   Cloud Run jobs + Cloud Scheduler (`jobs/README.md`). Free tiers only.
+2. Deployed (December 2026). Site: https://summer-is-coming-2027.vercel.app (Vercel project
+   `summer-is-coming-2027`, deployed from `web/` with `vercel deploy --prod`; not connected to Git yet;
+   sic-2027.vercel.app redirects to it). Job: Cloud Run job `sic-ingest` + schedule `sic-ingest-schedule`
+   (us-central1, project cricinfo-273202), schedule **paused** until the season. Run once by hand: worked,
+   and the site refresh works. Still to do: user confirms Google sign-in on the live site.
 3. UI polish pass (the user saved this for the end).
 4. Around February 2027: load fixtures and the draft (`jobs/README.md`, "Before the season").
 

@@ -1,0 +1,11 @@
+# Only what the scoring job's image needs goes to Cloud Build (never .env, data/ or web/).
+*
+!Dockerfile
+!.dockerignore
+!sic_engine/
+!sic_engine/**
+!config/
+!config/**
+!jobs/
+!jobs/**
+**/__pycache__

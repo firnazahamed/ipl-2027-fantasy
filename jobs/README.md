@@ -29,14 +29,14 @@ Cloud Run jobs and Cloud Scheduler stay within the free tier at this size (a few
 CPU per run). One-time setup, from the repo root, with `gcloud` signed in to the project:
 
 ```bash
-REGION=us-west1
+REGION=us-central1   # project cricinfo-273202, next to the 2026 job
 # Keys go in Secret Manager, never in the image.
 printf %s "$SUPABASE_SECRET_KEY" | gcloud secrets create sic-supabase-secret --data-file=-
 printf %s "$SCRAPER_API_KEY"     | gcloud secrets create sic-scraper-key --data-file=-
 printf %s "$REVALIDATE_SECRET"   | gcloud secrets create sic-revalidate --data-file=-
 
 gcloud run jobs deploy sic-ingest --source . --region $REGION --max-retries 1 --task-timeout 600 \
-  --set-env-vars SUPABASE_URL=https://gkmhshotikgfwpcezqzg.supabase.co,SITE_URL=https://<your-site>.vercel.app \
+  --set-env-vars SUPABASE_URL=https://gkmhshotikgfwpcezqzg.supabase.co,SITE_URL=https://summer-is-coming-2027.vercel.app \
   --set-secrets SUPABASE_SECRET_KEY=sic-supabase-secret:latest,SCRAPER_API_KEY=sic-scraper-key:latest,REVALIDATE_SECRET=sic-revalidate:latest
 
 # Every 20 minutes from 13:00 to 21:40 UTC (6:30 pm to 3:10 am in India): after afternoon and evening games.
@@ -44,6 +44,14 @@ gcloud scheduler jobs create http sic-ingest-schedule --location $REGION --sched
   --uri "https://$REGION-run.googleapis.com/apis/run.googleapis.com/v1/namespaces/$(gcloud config get project)/jobs/sic-ingest:run" \
   --http-method POST --oauth-service-account-email "$(gcloud projects describe $(gcloud config get project) --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
 ```
+
+The job's service account also needs `roles/secretmanager.secretAccessor` on the three secrets and
+`roles/run.invoker` on the job. `.gcloudignore` keeps the upload to the job's own folders (never `.env`).
+
+**Deployed (December 2026)**: job `sic-ingest` and schedule `sic-ingest-schedule` in us-central1. The
+schedule is **paused** until the 2027 season; resume it then with
+`gcloud scheduler jobs resume sic-ingest-schedule --location us-central1`. Redeploy after changing the job
+with the same `gcloud run jobs deploy` line. Run it by hand: `gcloud run jobs execute sic-ingest --region us-central1`.
 
 Each run is logged in the `ingest_runs` table (Supabase > Table Editor), including any
 match it couldn't read and any fielder name it couldn't match.
