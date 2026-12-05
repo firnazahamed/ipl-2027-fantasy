@@ -214,7 +214,7 @@ def build_all(ct: Path, years: list[int] | None = None) -> Import:
             for place, owner in enumerate(podium, start=1):
                 owners.add(owner)
                 imp.rows["honours"].append({"season": season, "competition": comp, "place": place, "owner": owner})
-    imp.rows["owners"] = [{"handle": o, "is_commissioner": o == "Firi"} for o in sorted(owners)]
+    imp.rows["owners"] = [{"handle": o, "is_admin": o == "Firi"} for o in sorted(owners)]
     imp.rows["players"] = [{"id": pid, "name": name} for pid, name in sorted(players.items())]
     return imp
 

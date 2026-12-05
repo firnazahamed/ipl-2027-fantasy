@@ -15,7 +15,7 @@ create table owners (
   handle            text primary key,             -- 'Srini', 'Firi', ... as used since 2018
   full_name         text,
   auth_user_id      uuid unique references auth.users (id) on delete set null,
-  is_commissioner   boolean not null default false,
+  is_admin   boolean not null default false,
   created_at        timestamptz not null default now()
 );
 
@@ -194,9 +194,9 @@ create function current_owner() returns text
   language sql stable security definer set search_path = public
   as $$ select handle from owners where auth_user_id = auth.uid() $$;
 
-create function is_commissioner() returns boolean
+create function is_admin() returns boolean
   language sql stable security definer set search_path = public
-  as $$ select coalesce((select is_commissioner from owners where auth_user_id = auth.uid()), false) $$;
+  as $$ select coalesce((select is_admin from owners where auth_user_id = auth.uid()), false) $$;
 
 do $$
 declare t text;
@@ -211,10 +211,10 @@ end $$;
 
 alter table ingest_runs enable row level security;   -- no policies: job only
 
--- Owners edit their own lineup until the week locks; the commissioner can always.
+-- Owners edit their own lineup until the week locks; the admin can always.
 create policy "own lineup before lock" on lineups for all to authenticated
   using (
-    is_commissioner()
+    is_admin()
     or (owner = current_owner()
         and exists (select 1 from weeks w join seasons s on s.year = w.season
                     where w.season = lineups.season and w.week_no = lineups.week_no
@@ -222,7 +222,7 @@ create policy "own lineup before lock" on lineups for all to authenticated
                       and (w.lock_at is null or w.lock_at > now())))
   )
   with check (
-    is_commissioner()
+    is_admin()
     or (owner = current_owner()
         and exists (select 1 from weeks w join seasons s on s.year = w.season
                     where w.season = lineups.season and w.week_no = lineups.week_no
@@ -230,6 +230,6 @@ create policy "own lineup before lock" on lineups for all to authenticated
                       and (w.lock_at is null or w.lock_at > now())))
   );
 
--- The commissioner manages corrections.
-create policy "commissioner adjusts" on point_adjustments for all to authenticated
-  using (is_commissioner()) with check (is_commissioner());
+-- The admin manages corrections.
+create policy "admin adjusts" on point_adjustments for all to authenticated
+  using (is_admin()) with check (is_admin());
