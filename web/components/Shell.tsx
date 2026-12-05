@@ -20,6 +20,7 @@ export function Shell({ years, children }: { years: number[]; children: ReactNod
           <Link href="/stats">Stats</Link>
           <Link href="/honours">Honours</Link>
           <Link href="/calculator">Calculator</Link>
+          <Link href="/me" className="nav-me">My team</Link>
         </nav>
       </header>
       <main>{children}</main>

@@ -1,6 +1,7 @@
 # Summer is Coming: website
 
-Next.js app on Vercel's free Hobby plan, reading from Supabase. Public pages first. Owner sign-in comes next.
+Next.js app on Vercel's free Hobby plan, reading from Supabase. Everything is public to read;
+owners sign in with Google to send lineups and trades, and the admin approves trades and checks bench subs.
 
 | Page | URL |
 | --- | --- |
@@ -18,8 +19,30 @@ Next.js app on Vercel's free Hobby plan, reading from Supabase. Public pages fir
 | An owner's record | `/owners/Srini` |
 | Podiums, medal table, record book, every season | `/honours` |
 | Points calculator | `/calculator` |
+| My team: sign in, lineups by week, trades (owners) | `/me`, `/me/lineup?week=3`, `/me/trade` |
+| Admin: approve trades, undo bench subs, pick for an owner | `/admin` |
 
 Pages are rendered on the server and cached for 5 minutes, so visitors never query the database directly.
+
+## Google sign-in (one-time setup)
+
+1. **Google Cloud Console** (any project, e.g. the one the 2026 app used) > APIs & Services:
+   - *OAuth consent screen*: External, app name "Summer is Coming", your email as support contact.
+     Scopes: just the defaults (email, profile). While it says "Testing", add the 11 owners' Gmail
+     addresses as test users, or press *Publish app* (email/profile need no Google review).
+   - *Credentials* > Create credentials > OAuth client ID > Web application. Authorized redirect URI:
+     `https://gkmhshotikgfwpcezqzg.supabase.co/auth/v1/callback`. Copy the client ID and secret.
+2. **Supabase** > Authentication:
+   - *Sign In / Providers* > Google: turn it on, paste the client ID and secret.
+   - *URL Configuration*: Site URL `http://localhost:3000` for now; Redirect URLs `http://localhost:3000/**`
+     (add `https://<your-site>.vercel.app/**` when you deploy).
+3. **Owners' accounts**: each owner signs in with the Google account whose email is in `owners.email`.
+   `scripts/load_auction.py --owners owners.csv` fills them, or in SQL Editor:
+   `update owners set email = 'name@gmail.com' where handle = 'Srini';`
+   Firi is the admin (`owners.is_admin`).
+
+Signing in only links an account to an owner; what each owner may change is checked in the
+database (migration 004), so a missing check on a page can't let anyone edit someone else's team.
 
 ## Run it on your Mac
 

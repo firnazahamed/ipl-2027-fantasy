@@ -2,7 +2,8 @@
 import { cache } from "react";
 import { select } from "./rest";
 
-export type Season = { year: number; competition: string; status: "setup" | "live" | "complete" };
+export type Season = { year: number; competition: string; status: "setup" | "live" | "complete";
+  rules?: { lineup?: Partial<Record<"xi_size" | "max_overseas" | "min_batters" | "min_bowlers" | "min_wicketkeepers", number>> } };
 export type SeasonOwner = { season: number; owner: string; team_name: string };
 export type Week = { season: number; week_no: number; label: string | null; lock_at: string | null };
 export type Match = {
@@ -19,7 +20,7 @@ export type PlayerPoints = {
   breakdown: { bat?: BatLine; bowl?: BowlLine } | null;
 };
 export type Slot = "C" | "VC" | "XI" | "SUB" | "BENCH";
-export type Lineup = { season: number; week_no: number; owner: string; player_id: string; slot: Slot; position: number };
+export type Lineup = { season: number; week_no: number; owner: string; player_id: string; slot: Slot; position: number; updated_at?: string };
 export type OwnerPoints = { match_id: string; owner: string; points: number; lines: Record<string, number> | null };
 export type Adjustment = { season: number; owner: string; delta: number; reason: string; match_id: string | null };
 export type Player = { id: string; name: string };

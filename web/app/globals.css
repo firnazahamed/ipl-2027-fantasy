@@ -401,3 +401,69 @@ details > summary { cursor: pointer; color: var(--mist); padding: 6px 0; }
   .trade-list li { grid-template-columns: 70px minmax(0, 1fr) auto; }
   .trade-list .what { white-space: normal; }
 }
+
+/* ── Owner pages: sign-in, lineup picker, trades, admin ──────────── */
+button, .button-link { font: 500 14px/1.2 var(--body); color: var(--chalk); background: var(--stand-2); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 8px 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button:focus-visible, .button-link:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--floodlight); outline-offset: 2px; }
+.primary { background: var(--floodlight); color: var(--night); border-color: var(--floodlight); font-weight: 700; }
+.danger { color: var(--down); border-color: color-mix(in srgb, var(--down) 50%, transparent); }
+.result { margin: 10px 0 0; font-size: 14px; }
+.result.ok { color: var(--up); } .result.bad { color: var(--down); }
+.main-nav .nav-me { color: var(--floodlight); font-weight: 600; }
+
+.fixtures { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.fixtures li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 8px; background: var(--stand); border: 1px solid var(--rule); }
+.fixtures li strong { font-family: var(--display); font-size: 18px; }
+.fixtures .g0 strong, .games.g0 { color: var(--down); }
+.fixtures .g1 strong, .games.g1 { color: #f0b35a; }
+.fixtures .g3 strong, .games.g3 { color: var(--up); }
+
+.picker { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.picker-lists { display: grid; gap: 16px; min-width: 0; }
+.picks { list-style: none; margin: 0; padding: 0; }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--rule); }
+.pick:first-child { border-top: 0; }
+.picks.bench .pick { color: var(--mist); }
+.pick-main { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.pick-main input { width: 18px; height: 18px; accent-color: var(--floodlight); flex: none; }
+.pick-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-meta { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.pick-role { width: 34px; color: var(--mist); }
+.games { font-weight: 700; width: 24px; text-align: right; }
+.pick-pts { width: 48px; text-align: right; font-variant-numeric: tabular-nums; color: var(--mist); }
+.pick-roles { display: inline-flex; gap: 4px; }
+.pick-roles button { padding: 3px 8px; font-size: 12px; font-weight: 700; }
+.pick-roles button[aria-pressed="true"] { background: var(--floodlight); color: var(--night); border-color: var(--floodlight); }
+.picker-side { position: sticky; top: 16px; display: grid; gap: 12px; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; }
+.checks .ok > span:first-child { color: var(--up); } .checks .bad > span:first-child { color: var(--down); }
+@media (max-width: 860px) {
+  .picker { grid-template-columns: minmax(0, 1fr); }
+  .picker-side { position: sticky; bottom: 0; top: auto; z-index: 5; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4); }
+  .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font-size: 13px; }
+  .pick { grid-template-columns: minmax(0, 1fr) auto; }
+  .pick-roles { grid-column: 1 / -1; padding-left: 28px; }
+  .pick-pts { display: none; }
+}
+
+.trade-form { display: grid; gap: 16px; max-width: 820px; }
+.trade-form fieldset { margin: 0; }
+.trade-form legend { font-weight: 700; padding: 0 6px; margin-left: -6px; }
+.trade-form .season-tabs { margin: 12px 0 6px; }
+.table.pool-pick tbody tr { cursor: pointer; }
+.table.pool-pick tbody tr.picked { background: color-mix(in srgb, var(--floodlight) 12%, transparent); }
+.field input[type="text"] { font: 500 15px/1.2 var(--body); color: var(--chalk); background: var(--night); border: 1px solid var(--rule); border-radius: 8px; padding: 9px 10px; }
+
+.admin-row { border-top: 1px solid var(--rule); padding: 10px 0; }
+.admin-row p { margin: 0 0 8px; }
+.admin-trade { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.admin-trade input, .admin-trade select { font: 14px/1.2 var(--body); color: var(--chalk); background: var(--night); border: 1px solid var(--rule); border-radius: 8px; padding: 7px 9px; }
+.admin-subs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.admin-subs li { display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.action { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.field { min-width: 0; }
+.field select { width: 100%; max-width: 100%; }
+.trade-form, .trade-form fieldset { min-width: 0; }

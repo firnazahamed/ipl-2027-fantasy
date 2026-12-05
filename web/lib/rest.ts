@@ -9,6 +9,7 @@ export type Query = {
   eq?: Record<string, string | number>;
   in?: Record<string, (string | number)[]>;
   order?: string[]; // e.g. ["match_no.asc"]
+  fresh?: boolean;  // skip the cache (owner pages, right after a change)
 };
 
 type Source = (table: string, q: Query) => Promise<Row[]>;
@@ -35,7 +36,7 @@ const supabaseSource: Source = async (table, q) => {
   for (let offset = 0; ; offset += PAGE) {
     const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/${table}?${toSearch(q, offset)}`, {
       headers: { apikey: key },
-      next: { revalidate: REVALIDATE_SECONDS, tags: ["sic"] },
+      ...(q.fresh ? { cache: "no-store" } : { next: { revalidate: REVALIDATE_SECONDS, tags: ["sic"] } }),
     } as RequestInit);
     if (!res.ok) throw new Error(`Supabase ${table}: HTTP ${res.status} ${await res.text()}`);
     const page = (await res.json()) as Row[];
