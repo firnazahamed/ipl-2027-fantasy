@@ -20,9 +20,9 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
 
 ## Next steps, in order
 
-1. A practice season: a script that copies 2026 into a throwaway season (real squads and roles, a few open
-   weeks, Firi as admin) so the user can pick a lineup, propose and approve a trade, and undo a bench sub
-   on the real site, then deletes it with one command. `tests/test_db_actions.py` SETUP shows the shape.
+1. Practice season: built (`scripts/practice_season.py`, season 2099, `--reset` / `--delete`). Week 1 replays
+   2026 week 1 (bench subs and owner totals match 2026 exactly); weeks 2-3 open. The user is trying lineup,
+   trade, approval and undo-sub on the real site. Delete it before loading the real 2027 season.
 2. Deploy: the site to Vercel (root directory `web`, env vars in `web/.env.example`), the scoring job to
    Cloud Run jobs + Cloud Scheduler (`jobs/README.md`). Free tiers only.
 3. UI polish pass (the user saved this for the end).
