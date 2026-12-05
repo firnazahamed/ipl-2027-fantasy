@@ -1,0 +1,85 @@
+# Summer is Coming (SIC) 2027
+
+Fantasy IPL league for 11 friends, rebuilt from the 2026 Streamlit app (`../../Summer-2026/ipl-2026-fantasy`).
+League talk stays in WhatsApp; this is the site and the scoring behind it. The plan and decisions are in the
+Claude Doc "Summer is Coming 2027: Audit & Rebuild Plan" (https://claude.ai/artifact/PW6KTdV5sqhWExznkk7zCj).
+Owner: Firnaz ("Firi" in the league), who is also the admin.
+
+## Where things stand (December 2026)
+
+Done and committed: engine, Supabase schema + full history import (2018-2026), every page of the old app
+(and more), Google sign-in, Submit Team, Submit Trade, the admin page, the 2027 scoring job, fixture and
+draft loaders. Nothing is deployed yet; the user wants everything working before any deployment.
+
+**Checked for real (December 2026):** `npm run build` passes; Google sign-in works end to end (the Google
+provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
+matches and puts every one in the same week as the 2026 history; `jobs/ingest.py --dry-run` reports idle.
+
+Supabase migrations: the user has run 001-006 (005, then 004 again, then 006). The league uses a draft, not an
+auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py`. Say "draft", never "auction".
+
+## Next steps, in order
+
+1. A practice season: a script that copies 2026 into a throwaway season (real squads and roles, a few open
+   weeks, Firi as admin) so the user can pick a lineup, propose and approve a trade, and undo a bench sub
+   on the real site, then deletes it with one command. `tests/test_db_actions.py` SETUP shows the shape.
+2. Deploy: the site to Vercel (root directory `web`, env vars in `web/.env.example`), the scoring job to
+   Cloud Run jobs + Cloud Scheduler (`jobs/README.md`). Free tiers only.
+3. UI polish pass (the user saved this for the end).
+4. Around February 2027: load fixtures and the draft (`jobs/README.md`, "Before the season").
+
+## Layout
+
+- `sic_engine/`: pure Python 3.11+, no dependencies. Scoring (`scoring.py`), owner points (`standings.py`),
+  bench subs (`subs.py`, ported from 2026), the job's pure steps (`ingest.py`), history and sheets import.
+- `config/rules_2027.toml`: scoring and lineup rules (same as 2026).
+- `supabase/migrations/`: run in order in the Supabase SQL Editor. All are safe to re-run.
+- `scripts/`: Mac-side tools (exports, history import, fixture and draft loaders). They read `.env`.
+- `jobs/`: the scoring job (`ingest.py`) and shared REST/ESPN helpers (`common.py`); `Dockerfile` at the root.
+- `web/`: Next.js 16 App Router site. See `web/README.md` for pages and the sign-in setup.
+- `data/`: exports, raw ESPN pages and import previews. Gitignored on purpose (league data); recreate with scripts.
+
+## How it works (decisions already made with the user)
+
+- **Database is the source of truth for rules.** Owners change things only through database functions
+  (migration 004: `submit_lineup`, `propose_trade`, `approve_trade`, `undo_sub`, ...), which check who is
+  calling. Direct lineup writes are revoked. Owner emails are hidden from public reads.
+- **Website uses plain `fetch`, no Supabase SDK.** Public pages read with the publishable key and are cached
+  (tag `sic`, 5 minutes). Sign-in is Supabase Auth's PKCE flow in `web/lib/auth.ts`, with tokens in httpOnly
+  cookies; `web/proxy.ts` refreshes them on `/me` and `/admin` only. Owner pages fetch fresh. Server actions
+  call `updateTag("sic")`; the job calls `/api/revalidate`.
+- **Weeks** run Saturday to Friday on Indian dates; the playoffs are their own week; a last league week of
+  fewer than 5 matches joins the week before (2026's Sat-Mon stub went into week 8); each week locks at its
+  first match. An owner who misses a lock keeps last week's lineup (traded-in players take traded-out slots).
+- **Trades** need admin approval. From the unsold pool, the outgoing player returns to the pool; for an
+  injury replacement he leaves the league.
+- **Bench subs** are applied automatically by the job once all of a week's matches are in; the admin can undo
+  one (`sub_overrides`) and the job tries the next valid bench player.
+- **Scoring data** comes from ESPNcricinfo's page JSON (`__NEXT_DATA__`) through ScraperAPI. Player ids are
+  ESPN `objectId`s. Players not yet on ESPN get placeholder ids (`x-<name>`); the job swaps in the real id
+  the first time they play.
+- **History** is stored as scored at the time (rules changed between seasons), never rescored.
+
+## Running tests
+
+```bash
+python3 -m pytest          # 72 pass; the 2026 replay tests use ../../Summer-2026, data/sheets and data/raw
+```
+
+19 more in `tests/test_db_actions.py` need a local Postgres with `tests/db_stub.sql`, migrations 001-005
+and the history import loaded, and `SIC_TEST_PSQL` set to a psql command for it (see that file's docstring).
+
+Known differences the tests expect (don't "fix" them):
+- Raghu Sharma, match 1529290: the 2026 app missed a 10-point caught-and-bowled ("RS Sharma"); ESPN gets it right.
+- Mabbu, 2026 week 2: the 2026 admin made a different bench sub than the rule gives.
+- 3 of 140 trades name a player who isn't in that week's squad: typos in the old sheets.
+- The 2026 `settings.py` retention lists carry a stale "TODO: 2025 values" comment; they are the real 2026 picks.
+
+## Conventions
+
+- Never print, log or paste the contents of `.env`, `web/.env.local`, or the service-account key in
+  `../../Summer-2026/ipl-2026-fantasy/credentials/`. Scripts read keys themselves.
+- Commit only when the user asks. Keep `data/` and secrets out of git.
+- Owner colours (`web/lib/format.ts`) always appear next to the owner's name; colour alone never carries
+  identity. Floodlit-night palette and type are set in `web/app/globals.css`.
+- Write for the user: plain, concrete, short. He reads results, not process.

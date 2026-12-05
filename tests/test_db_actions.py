@@ -31,10 +31,10 @@ insert into weeks (season, week_no, label, lock_at) values
   (2027, 1, 'Week 1', now() - interval '1 day'),
   (2027, 2, 'Week 2', now() + interval '2 days'),
   (2027, 3, 'Week 3', now() + interval '9 days');
-insert into season_players (season, player_id, ipl_team, role, overseas, price, sold_at_auction, in_unsold_pool)
-  select 2027, player_id, ipl_team, role, overseas, price, sold_at_auction, in_unsold_pool from season_players where season = 2026;
+insert into season_players (season, player_id, ipl_team, role, overseas, price, drafted, in_unsold_pool)
+  select 2027, player_id, ipl_team, role, overseas, price, drafted, in_unsold_pool from season_players where season = 2026;
 insert into squad_players (season, owner, player_id, from_week, how)
-  select 2027, owner, player_id, 1, 'auction' from lineups where season = 2026 and week_no = 1;
+  select 2027, owner, player_id, 1, 'draft' from lineups where season = 2026 and week_no = 1;
 insert into auth.users values ('{FIRI}', 'firi@example.com'), ('{SRINI}', 'srini@example.com'), ('{STRANGER}', 'x@example.com');
 update owners set email = 'firi@example.com' where handle = 'Firi';
 update owners set email = 'SRINI@example.com' where handle = 'Srini';

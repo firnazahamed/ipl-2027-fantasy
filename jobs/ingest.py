@@ -89,7 +89,7 @@ def score_due(db: Supabase, season: dict, rules, now: datetime, fetch, limit: in
             continue
         mi = parse_match(page)
         result = score_match(mi, rules)
-        # New players: take over an auction placeholder ("x-...") with the same name, if there is one.
+        # New players: take over a draft placeholder ("x-...") with the same name, if there is one.
         for p in mi.players:
             if p.player_id in players:
                 continue
@@ -116,7 +116,7 @@ def score_due(db: Supabase, season: dict, rules, now: datetime, fetch, limit: in
 
 
 def merge_player(db: Supabase, old: str, new: str, season: int) -> None:
-    """Move every reference from an auction placeholder id to the real ESPN id."""
+    """Move every reference from a draft placeholder id to the real ESPN id."""
     for table in ("season_players", "squad_players", "lineups", "trade_items", "player_seasons", "sub_overrides"):
         db.patch(table, {"player_id": new}, player_id=old)
     db.delete("players", id=old)

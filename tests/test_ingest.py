@@ -2,7 +2,7 @@
 
 import os
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -109,9 +109,19 @@ def test_weeks_run_saturday_to_friday_in_india_with_playoffs_apart():
         Fixture("5", utc("2026-05-26T14:00"), "Qualifier 1", None, None),
         Fixture("6", utc("2026-05-31T14:00"), "Final", None, None),
     ]
-    week, lock = assign_weeks(fx)
+    week, lock = assign_weeks(fx, min_last_week=1)
     assert week == {"1": 1, "2": 1, "3": 2, "4": 2, "5": 3, "6": 3}
     assert lock[1] == utc("2026-03-28T14:00") and lock[2] == utc("2026-04-03T19:00")
+
+
+def test_short_last_league_week_joins_the_week_before():
+    # 2026: the league ended Sat-Mon 23-25 May (3 matches), playoffs from Tue 26 May.
+    fx = [Fixture(str(i), utc(f"2026-05-{d}T14:00"), f"{60 + i}th Match", "A", "B")
+          for i, d in enumerate(["16", "17", "18", "19", "20", "21", "22", "23", "24", "25"])]
+    fx.append(Fixture("q1", utc("2026-05-26T14:00"), "Qualifier 1", None, None))
+    week, lock = assign_weeks(fx, first_day=date(2026, 5, 16))
+    assert [week[str(i)] for i in range(10)] == [1] * 10
+    assert week["q1"] == 2 and set(lock) == {1, 2} and lock[1] == utc("2026-05-16T14:00")
 
 
 def test_every_owner_gets_a_row_and_multipliers_round_up():

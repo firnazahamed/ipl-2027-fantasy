@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Load the auction: who owns whom from week 1, prices, roles, retentions and RTM,
+"""Load the draft: who owns whom from week 1, prices, roles, retentions and RTM,
 the unsold pool, team names and the Google account each owner signs in with.
 
-Export the auction sheet as CSV with these columns (extra columns are ignored):
-    auction.csv   Owner, Player Name, Team, Nationality, Category, Price, Acquired
-                  (Acquired: retained / rtm / blank for an auction buy)
+Export the draft sheet as CSV with these columns (extra columns are ignored):
+    draft.csv   Owner, Player Name, Team, Nationality, Category, Price, Acquired
+                  (Acquired: retained / rtm / blank for a draft pick)
     unsold.csv    Player Name, Team, Nationality, Category, Price
     owners.csv    Owner, Team name, Email
 
-    python3 scripts/load_auction.py 2027 --auction auction.csv --unsold unsold.csv --owners owners.csv --dry-run
-    python3 scripts/load_auction.py 2027 --auction auction.csv --unsold unsold.csv --owners owners.csv
+    python3 scripts/load_draft.py 2027 --draft draft.csv --unsold unsold.csv --owners owners.csv --dry-run
+    python3 scripts/load_draft.py 2027 --draft draft.csv --unsold unsold.csv --owners owners.csv
 
 Players are matched to ESPNcricinfo ids by name (same rules as the history import). A
 player ESPN hasn't listed yet gets a placeholder id; the scoring job swaps in the real id
@@ -31,7 +31,7 @@ from sic_engine.sheets import ROLES, Names, _pick, _rows  # noqa: E402
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("year", type=int)
-    ap.add_argument("--auction", type=Path, required=True)
+    ap.add_argument("--draft", type=Path, required=True)
     ap.add_argument("--unsold", type=Path)
     ap.add_argument("--owners", type=Path)
     ap.add_argument("--dry-run", action="store_true")
@@ -72,21 +72,21 @@ def main() -> None:
                    "role": ROLES.get(_pick(r, "Category", "Role").lower()),
                    "overseas": (nat not in ("indian", "india")) if nat else None,
                    "price": float(price) if price.replace(".", "", 1).isdigit() else None,
-                   "sold_at_auction": sold, "in_unsold_pool": not sold,
+                   "drafted": sold, "in_unsold_pool": not sold,
                    "acquired": acquired if acquired in ("retained", "rtm") else None}
         if sp[pid]["role"] is None:
             problems.append(f"{name}: unknown role {_pick(r, 'Category', 'Role')!r}")
         return pid
 
-    for r in _rows(args.auction):
+    for r in _rows(args.draft):
         owner = _pick(r, "Owner")
         if owner not in owners:
-            problems.append(f"auction.csv: unknown owner {owner!r} for {_pick(r, 'Player Name')}")
+            problems.append(f"draft.csv: unknown owner {owner!r} for {_pick(r, 'Player Name')}")
             continue
         pid = player(r, True)
         if pid:
             squad.append({"season": args.year, "owner": owner, "player_id": pid, "from_week": 1,
-                          "how": sp[pid]["acquired"] or "auction"})
+                          "how": sp[pid]["acquired"] or "draft"})
     for r in _rows(args.unsold) if args.unsold else []:
         player(r, False)
 
@@ -102,7 +102,7 @@ def main() -> None:
     db.upsert("players", [{"id": pid, "name": n} for pid, n in names.new.items()], "id")
     db.upsert("season_players", list(sp.values()), "season,player_id")
     db.upsert("squad_players", squad, "season,player_id,from_week")
-    print(f"{len(squad)} squad places across {len(sizes)} owners, {sum(not v['sold_at_auction'] for v in sp.values())} in the pool, "
+    print(f"{len(squad)} squad places across {len(sizes)} owners, {sum(not v['drafted'] for v in sp.values())} in the pool, "
           f"{len(names.new)} players not on ESPN yet (placeholders).")
     if args.dry_run:
         print("Dry run: nothing written.")

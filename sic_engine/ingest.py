@@ -69,9 +69,12 @@ class Fixture:
     team2: str | None
 
 
-def assign_weeks(fixtures: list[Fixture], first_day: date | None = None) -> tuple[dict[str, int], dict[int, datetime]]:
+def assign_weeks(fixtures: list[Fixture], first_day: date | None = None,
+                 min_last_week: int = 5) -> tuple[dict[str, int], dict[int, datetime]]:
     """Weeks run Saturday to Friday on Indian dates, as in 2026; the playoffs are a week
-    of their own. Returns (week per match, lock time per week = its first match's start)."""
+    of their own. A last league week with fewer than `min_last_week` matches joins the
+    week before (2026: Sat-Mon before the playoffs went into week 8).
+    Returns (week per match, lock time per week = its first match's start)."""
     ordered = sorted(fixtures, key=lambda f: f.starts_at)
     league = [f for f in ordered if not any(w in f.title.lower() for w in PLAYOFF_WORDS)]
     start = first_day or league[0].starts_at.astimezone(IST).date()
@@ -80,6 +83,9 @@ def assign_weeks(fixtures: list[Fixture], first_day: date | None = None) -> tupl
     for f in league:
         week[f.match_id] = (f.starts_at.astimezone(IST).date() - start).days // 7 + 1
     last = max(week.values(), default=0)
+    if last > 1 and sum(1 for w in week.values() if w == last) < min_last_week:
+        week = {m: min(w, last - 1) for m, w in week.items()}
+        last -= 1
     for f in ordered:
         week.setdefault(f.match_id, last + 1)
     lock: dict[int, datetime] = {}

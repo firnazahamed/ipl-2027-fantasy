@@ -211,7 +211,7 @@ export function StatsBody({ view, years }: { view: StatsView; years: number[] })
           <a href="#by-price">By price</a><a href="#by-role">By role</a>{view.keepers.length > 0 && <a href="#keepers">Retentions and RTM</a>}<a href="#value">Value for money</a>
         </nav>
       </Head>
-      {view.byPrice.length === 0 && <p className="panel muted">No auction prices recorded for {view.year}.</p>}
+      {view.byPrice.length === 0 && <p className="panel muted">No draft prices recorded for {view.year}.</p>}
       <div className="stack">
         <h2 id="by-price" className="band">By price</h2>
         {view.byPrice.map((t) => (

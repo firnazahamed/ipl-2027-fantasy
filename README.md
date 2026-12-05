@@ -31,7 +31,7 @@ scripts/
   import_history.py    load everything into Supabase and verify the final tables
   probe_cricketdata.py check what CricketData.org's free plan returns (optional)
   load_fixtures.py     a season's matches and weeks from ESPNcricinfo (lock = first match of the week)
-  load_auction.py      squads, prices, retentions/RTM, unsold pool and owner emails from CSVs
+  load_draft.py        squads, prices, retentions/RTM, unsold pool and owner emails from CSVs
 jobs/
   ingest.py        the 2027 scoring job (Cloud Run), common.py shared REST + ESPN helpers
 tests/             unit tests per rule + the 2026 regression gate

@@ -100,7 +100,7 @@ export const getPlayerHistory = cache(async (id: string) => {
 export type Role = "BAT" | "BOWL" | "AR" | "WK";
 export type SeasonPlayer = {
   season: number; player_id: string; ipl_team: string | null; role: Role | null;
-  overseas: boolean | null; price: number | null; sold_at_auction: boolean | null; in_unsold_pool: boolean;
+  overseas: boolean | null; price: number | null; drafted: boolean | null; in_unsold_pool: boolean;
   acquired: "retained" | "rtm" | null;
 };
 export type Trade = {
@@ -136,11 +136,11 @@ export const getPlayerExtras = cache(async (id: string) => {
 export const getAllSeasonPlayers = cache(async (): Promise<SeasonPlayer[]> =>
   select<SeasonPlayer>("season_players", { order: ["season.desc"] }));
 
-/** Seasons with sheet data (prices, pools, trades), newest first; `priced` = had an auction price list. */
+/** Seasons with sheet data (prices, pools, trades), newest first; `priced` = had a draft price list. */
 export const getMarketYears = cache(async (): Promise<{ all: number[]; priced: number[] }> => {
-  const rows = await select<{ season: number; sold_at_auction: boolean | null }>("season_players", { select: "season,sold_at_auction" });
+  const rows = await select<{ season: number; drafted: boolean | null }>("season_players", { select: "season,drafted" });
   const all = [...new Set(rows.map((r) => r.season))].sort((a, b) => b - a);
-  const priced = [...new Set(rows.filter((r) => r.sold_at_auction).map((r) => r.season))].sort((a, b) => b - a);
+  const priced = [...new Set(rows.filter((r) => r.drafted).map((r) => r.season))].sort((a, b) => b - a);
   return { all, priced };
 });
 

@@ -38,9 +38,9 @@ def test_price_list_wins_over_unsold_sheet(tmp_path):
           "1,A B,CSK,Overseas,Wicketkeeper,7\n2,C D,MI,Indian,Bowler,4\n")
     rows = {r["player_id"]: r for r in season_players(tmp_path, Names({"1": "A B"}), {(2026, "A B"): "retained"})}
     assert rows["1"] == {"season": 2026, "player_id": "1", "ipl_team": "CSK", "role": "WK", "overseas": True,
-                         "price": 7.0, "sold_at_auction": True,
+                         "price": 7.0, "drafted": True,
                          "in_unsold_pool": True, "acquired": "retained"}
-    assert rows["x-c-d"]["sold_at_auction"] is False and rows["x-c-d"]["overseas"] is False
+    assert rows["x-c-d"]["drafted"] is False and rows["x-c-d"]["overseas"] is False
 
 
 def test_history_and_past_tables(tmp_path):

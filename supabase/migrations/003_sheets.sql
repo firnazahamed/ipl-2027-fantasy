@@ -1,13 +1,13 @@
 -- Summer is Coming: what the old apps kept in Google Sheets.
 -- Paste into SQL Editor > New query, then Run. Safe to run more than once.
---   * season_players.sold_at_auction: on the auction price list (false = only ever in the unsold pool)
+--   * season_players.drafted: on the draft price list (false = only ever in the unsold pool)
 --   * season_players.acquired: kept from last season by retention or right to match (RTM)
 --   * season_players.in_unsold_pool: free to pick up now (trades keep this up to date, like the old pool sheet)
 --   * trades.kind, and ids the importer can set, so re-imports upsert instead of duplicating
 --   * player_seasons: points and owners per season from the old history sheets (2019-2025)
 --   * past_standings: final tables and running totals for seasons with no match data (2018-2022)
 
-alter table season_players add column if not exists sold_at_auction boolean;
+alter table season_players add column if not exists drafted boolean;
 alter table season_players add column if not exists in_unsold_pool boolean not null default false;
 alter table season_players add column if not exists acquired text;
 alter table season_players drop constraint if exists season_players_acquired_check;

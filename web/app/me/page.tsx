@@ -40,7 +40,7 @@ export default async function MyTeam({ searchParams }: { searchParams: Promise<{
 
   const season = await liveSeason();
   if (!season) {
-    return (<><header className="page-head"><h1>{who.handle}</h1><p className="hero-sub">No season is open yet. Lineups open once the auction is loaded.</p></header>
+    return (<><header className="page-head"><h1>{who.handle}</h1><p className="hero-sub">No season is open yet. Lineups open once the draft is loaded.</p></header>
       <form action="/auth/sign-out" method="post"><button type="submit">Sign out</button></form></>);
   }
   const weeks = await weekStates(season.year);

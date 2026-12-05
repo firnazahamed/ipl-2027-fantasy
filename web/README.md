@@ -37,7 +37,7 @@ Pages are rendered on the server and cached for 5 minutes, so visitors never que
    - *URL Configuration*: Site URL `http://localhost:3000` for now; Redirect URLs `http://localhost:3000/**`
      (add `https://<your-site>.vercel.app/**` when you deploy).
 3. **Owners' accounts**: each owner signs in with the Google account whose email is in `owners.email`.
-   `scripts/load_auction.py --owners owners.csv` fills them, or in SQL Editor:
+   `scripts/load_draft.py --owners owners.csv` fills them, or in SQL Editor:
    `update owners set email = 'name@gmail.com' where handle = 'Srini';`
    Firi is the admin (`owners.is_admin`).
 

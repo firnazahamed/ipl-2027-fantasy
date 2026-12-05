@@ -3,7 +3,7 @@
 --
 --   * owners.email: the Google account each owner signs in with. On first sign-in the
 --     site calls claim_owner(), which links that account to the owner with that email.
---   * squad_players: who owns whom, week by week. The auction fills week 1; approved
+--   * squad_players: who owns whom, week by week. The draft fills week 1; approved
 --     trades close one row and open another. A week's lineup must come from that week's squad.
 --   * submit_lineup(): an owner's XI, captain and vice-captain for a week, checked against
 --     the season's lineup rules, before the week locks (first match of the week).
@@ -67,8 +67,8 @@ create table if not exists squad_players (
   player_id   text not null references players (id),
   from_week   smallint not null default 1,
   to_week     smallint,                       -- null: still in the squad
-  how         text not null default 'auction'
-              check (how in ('auction', 'retained', 'rtm', 'unsold', 'injury', 'swap', 'admin')),
+  how         text not null default 'draft'
+              check (how in ('draft', 'retained', 'rtm', 'unsold', 'injury', 'swap', 'admin')),
   trade_id    bigint references trades (id),
   primary key (season, player_id, from_week),
   check (to_week is null or to_week >= from_week)

@@ -1,4 +1,4 @@
-"""Fixture and auction loaders (scripts/load_fixtures.py, scripts/load_auction.py)."""
+"""Fixture and draft loaders (scripts/load_fixtures.py, scripts/load_draft.py)."""
 
 import json
 import sys
@@ -22,8 +22,8 @@ def test_finds_matches_in_an_espn_page():
     assert lf.match_no("1st Match", 9) == 1 and lf.match_no("Qualifier 1", 71) == 71
 
 
-def test_auction_loader(tmp_path, monkeypatch, capsys):
-    import load_auction as la
+def test_draft_loader(tmp_path, monkeypatch, capsys):
+    import load_draft as la
     from test_ingest_job import FakeDb
 
     (tmp_path / "a.csv").write_text("Owner,Player Name,Team,Nationality,Category,Price,Acquired\n"
@@ -34,13 +34,13 @@ def test_auction_loader(tmp_path, monkeypatch, capsys):
     db = FakeDb({"seasons": [{"year": 2027}], "players": [{"id": "253802", "name": "Virat Kohli"}, {"id": "1", "name": "Yash Dayal"}],
                  "owners": [{"handle": "Srini"}]})
     monkeypatch.setattr(la, "Supabase", lambda dry_run=False: db)
-    monkeypatch.setattr(sys, "argv", ["x", "2027", "--auction", str(tmp_path / "a.csv"), "--unsold", str(tmp_path / "u.csv"),
+    monkeypatch.setattr(sys, "argv", ["x", "2027", "--draft", str(tmp_path / "a.csv"), "--unsold", str(tmp_path / "u.csv"),
                                       "--owners", str(tmp_path / "o.csv")])
     la.main()
     out = capsys.readouterr().out
     assert "unknown owner 'Nobody'" in out and "Srini has 2 players" in out
     sp = {r["player_id"]: r for r in db.t["season_players"]}
-    assert sp["253802"]["acquired"] == "rtm" and sp["253802"]["sold_at_auction"] and not sp["253802"]["in_unsold_pool"]
+    assert sp["253802"]["acquired"] == "rtm" and sp["253802"]["drafted"] and not sp["253802"]["in_unsold_pool"]
     assert sp["x-new-kid"]["overseas"] is True and sp["1"]["in_unsold_pool"] is True
-    assert {(r["player_id"], r["how"]) for r in db.t["squad_players"]} == {("253802", "rtm"), ("x-new-kid", "auction")}
+    assert {(r["player_id"], r["how"]) for r in db.t["squad_players"]} == {("253802", "rtm"), ("x-new-kid", "draft")}
     assert db.t["owners"][0]["email"] == "srini@x.com" and db.t["season_owners"][0]["team_name"] == "Jeipomda XI"

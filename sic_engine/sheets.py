@@ -1,8 +1,8 @@
 """Rows from the Google Sheets export (scripts/export_sheets.py -> data/sheets/).
 
 Adds what the old apps kept in Sheets rather than in files:
-  * season_players: IPL team, role, overseas, price, whether the player was sold at
-    auction, and whether he is in the unsold pool (the pool sheet as it stood at the end)
+  * season_players: IPL team, role, overseas, price, whether the player was
+    drafted, and whether he is in the unsold pool (the pool sheet as it stood at the end)
   * trades + trade_items: every trade logged in 2024-2026
   * player_seasons: points and owners per season for 2019-2025 (the old
     "history" sheets that fed the player profile page)
@@ -97,7 +97,7 @@ class Names:
 
 
 def season_players(sheets: Path, names: Names, acquired: dict[tuple[int, str], str] | None = None) -> list[dict]:
-    """IPL team, role, overseas and price per season. The price list (sold at auction)
+    """IPL team, role, overseas and price per season. The price list (drafted)
     wins over the unsold sheet when a player is on both."""
     out: dict[tuple[int, str], dict] = {}
     pool: set[tuple[int, str]] = set()
@@ -119,7 +119,7 @@ def season_players(sheets: Path, names: Names, acquired: dict[tuple[int, str], s
                     "role": ROLES.get(_pick(r, "Category", "Role").lower()),
                     "overseas": (nat not in ("indian", "india")) if nat else None,
                     "price": float(price) if re.fullmatch(r"\d+(\.\d+)?", price) else None,
-                    "sold_at_auction": sold,
+                    "drafted": sold,
                 }
     kept = {(y, names.id(n)): kind for (y, n), kind in (acquired or {}).items()}
     for key, row in out.items():

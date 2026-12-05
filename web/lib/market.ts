@@ -93,7 +93,7 @@ export function tradesView(b: SeasonBundle, trades: Trade[], items: TradeItem[])
 
 export type UnsoldRow = {
   id: string; name: string; team: string | null; role: Role | null; overseas: boolean | null; price: number | null;
-  whileUnsold: number; season: number; weeksUnsold: number; pickedUpBy: string | null; soldAtAuction: boolean | null;
+  whileUnsold: number; season: number; weeksUnsold: number; pickedUpBy: string | null; drafted: boolean | null;
 };
 export type UnsoldView = { year: number; asOfWeek: number; pool: UnsoldRow[]; missed: UnsoldRow[] };
 
@@ -118,7 +118,7 @@ export function unsoldView(b: SeasonBundle, sp: SeasonPlayer[]): UnsoldView {
     return { id, name: b.players.get(id) ?? id.replace(/^x-/, "").replace(/-/g, " "),
       team: p?.ipl_team ?? null, role: p?.role ?? null, overseas: p?.overseas ?? null, price: p?.price ?? null,
       whileUnsold, weeksUnsold, season: [...(raw.get(id)?.values() ?? [])].reduce((s, v) => s + v, 0),
-      pickedUpBy: owned.get(asOfWeek)?.get(id) ?? null, soldAtAuction: p?.sold_at_auction ?? null };
+      pickedUpBy: owned.get(asOfWeek)?.get(id) ?? null, drafted: p?.drafted ?? null };
   };
   const pool = sp.filter((p) => p.in_unsold_pool).map((p) => row(p.player_id))
     .sort((a, c) => c.whileUnsold - a.whileUnsold || c.season - a.season || a.name.localeCompare(c.name));
@@ -162,7 +162,7 @@ export function statsView(b: SeasonBundle, sp: SeasonPlayer[]): StatsView {
   const rows = [...agg.values()].map((r) => ({
     ...r, perMatch: r.matches ? r.total / r.matches : 0, perPrice: r.price ? r.total / r.price : null,
   })).sort((a, c) => c.total - a.total);
-  const priced = rows.filter((r) => r.price != null && info.get(r.id)?.sold_at_auction);
+  const priced = rows.filter((r) => r.price != null && info.get(r.id)?.drafted);
   const prices = [...new Set(priced.map((r) => r.price!))].sort((a, c) => c - a);
   const byPrice = prices.map((price) => {
     const tier = priced.filter((r) => r.price === price);

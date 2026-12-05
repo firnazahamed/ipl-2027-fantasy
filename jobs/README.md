@@ -8,10 +8,11 @@ works out owner points and refreshes the website. Each run is safe to repeat.
 
 1. **Fixtures** (once ESPNcricinfo lists the season; re-run if matches move):
    `python3 scripts/load_fixtures.py 2027 <ESPN 'Fixtures and results' URL> --dry-run`, then without `--dry-run`.
-   Weeks run Saturday to Friday on Indian dates, the playoffs are their own week, and each
+   Weeks run Saturday to Friday on Indian dates, the playoffs are their own week (a last league
+   week of fewer than 5 matches joins the week before, as in 2026), and each
    week locks when its first match starts.
-2. **Auction** (after the auction): export the sheet to CSV and run
-   `python3 scripts/load_auction.py 2027 --auction auction.csv --unsold unsold.csv --owners owners.csv --dry-run`,
+2. **Draft** (after the draft): export the sheet to CSV and run
+   `python3 scripts/load_draft.py 2027 --draft draft.csv --unsold unsold.csv --owners owners.csv --dry-run`,
    check the warnings, then run without `--dry-run`. `owners.csv` holds each owner's Google
    account email, which is how sign-in knows who is who.
 3. **Open the season**: in Supabase > SQL Editor, `update seasons set status = 'live' where year = 2027;`
