@@ -116,6 +116,8 @@ Known differences the tests expect (don't "fix" them):
   `web/app/globals.css`: outfield green (`--field`) for actions and the current page, trophy gold only for
   winning (leader's row, Champion badge, week wins, trophies on honours and owner pages): `--sun` fills,
   `--sun-deep` lines and icons, `--sun-ink` text. Never gold buttons, tabs, links or headers; narrowed Archivo for headlines and numbers, Instrument Sans for text.
-  The home hero's mowing stripes are the one bold element; motion is the table's entrance plus feedback only,
-  and everything respects reduced motion. Keep text contrast at 4.5:1 or better.
+  The home hero's mowing stripes are the one bold element. Motion: one entrance moment per page (home table,
+  race lines drawing in, owner chart and badges, honours counts and medals), "since your last visit" on the home
+  table (localStorage `sic-seen-<year>`), match pages slide in by direction, lineup-picker feedback. Short (0.2-0.6s),
+  never leaves content hidden if it fails (`Reveal`, `CountUp` fall back after 4s), all off with reduced motion. Keep text contrast at 4.5:1 or better.
 - Write for the user: plain, concrete, short. He reads results, not process.

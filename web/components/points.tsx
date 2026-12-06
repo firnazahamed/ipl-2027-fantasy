@@ -75,20 +75,20 @@ export function RaceChart({ view, all = false, big = false }: { view: PointsView
         {all && [...view.owners].reverse().map((o) => (
           <a key={o.owner} href={focusHref(view.year, o.owner)} aria-label={`${o.owner}'s points`}>
             <path d={path(o.cumulative)} fill="none" stroke={ownerColour(o.owner)} strokeWidth={o.owner === view.focus ? 3 : 1.75}
-              strokeLinejoin="round" strokeLinecap="round" className="race-line" />
+              strokeLinejoin="round" strokeLinecap="round" className="race-line draw" pathLength={1} />
             <path d={path(o.cumulative)} className="race-hit"><title>{`${o.owner}: ${pts(o.cumulative.at(-1) ?? 0)}`}</title></path>
           </a>
         ))}
         {!all && view.owners.filter((o) => o.owner !== view.focus && o.owner !== view.vs).map((o) => (
           <a key={o.owner} href={focusHref(view.year, o.owner)} aria-label={`Highlight ${o.owner}`}>
-            <path d={path(o.cumulative)} className="race-quiet" />
+            <path d={path(o.cumulative)} className="race-quiet draw" pathLength={1} />
             <path d={path(o.cumulative)} className="race-hit"><title>{`${o.owner}: ${pts(o.cumulative.at(-1) ?? 0)}`}</title></path>
           </a>
         ))}
-        {!all && view.vs && <path d={path(view.owners.find((o) => o.owner === view.vs)!.cumulative)} fill="none" stroke={ownerColour(view.vs)} strokeWidth={2.5} strokeLinejoin="round" />}
-        {!all && <path d={path(focus.cumulative)} fill="none" stroke={ownerColour(focus.owner)} strokeWidth={2.5} strokeLinejoin="round" />}
+        {!all && view.vs && <path d={path(view.owners.find((o) => o.owner === view.vs)!.cumulative)} fill="none" stroke={ownerColour(view.vs)} strokeWidth={2.5} strokeLinejoin="round" className="draw" pathLength={1} />}
+        {!all && <path d={path(focus.cumulative)} fill="none" stroke={ownerColour(focus.owner)} strokeWidth={2.5} strokeLinejoin="round" className="draw" pathLength={1} />}
         {ends.map((e) => (
-          <g key={e.owner}>
+          <g key={e.owner} className="draw-after">
             {all && <circle cx={W - R + 10} cy={e.y} r={3.5} fill={ownerColour(e.owner)} />}
             <text x={W - R + (all ? 18 : 8)} y={e.y + 4} className={e.owner === view.focus || e.owner === view.vs ? "end-label focus" : "end-label"}>
               {e.owner} {pts(e.v)}

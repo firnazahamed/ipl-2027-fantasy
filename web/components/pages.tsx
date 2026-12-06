@@ -9,6 +9,10 @@ import { Trophy } from "./Trophy";
 import { TeamTag, teamName } from "@/components/TeamTag";
 import { Scorecard, type ScorecardSide } from "@/components/Scorecard";
 import { MatchJump } from "@/components/MatchJump";
+import { MatchSlide } from "@/components/MatchSlide";
+import { CountUp } from "@/components/CountUp";
+import { Reveal } from "@/components/Reveal";
+import type { CSSProperties } from "react";
 
 const SlotTag = ({ slot }: { slot: string | null }) =>
   slot && slot !== "XI" ? <span className={`slot slot-${slot}`} title={SLOT_LABEL[slot]}>{slot}</span> : null;
@@ -42,7 +46,7 @@ export function MatchBody({ view }: { view: MatchView }) {
   const when = m.starts_at ? istTime(m.starts_at, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : null;
   const scores = [1, 2].map((no) => ({ no, team: team(no), s: splitScore(no === 1 ? m.score1 : m.score2) }));
   return (
-    <>
+    <MatchSlide season={m.season} no={m.match_no}>
       <header className="page-head">
         <p className="crumb"><Link href={`/${m.season}/matches`}>{m.season} matches</Link>{m.week_no != null && <>, <Link href={`/${m.season}/week/${m.week_no}`}>week {m.week_no}</Link></>}</p>
         {m.team1 && m.team2
@@ -77,7 +81,7 @@ export function MatchBody({ view }: { view: MatchView }) {
           <Scorecard sides={sides} owners={view.weekRanks} split={split} />
         </section>
       ) : <p className="panel muted">{m.status === "scheduled" ? "Not played yet." : "No points recorded for this match."}</p>}
-    </>
+    </MatchSlide>
   );
 }
 
@@ -352,14 +356,15 @@ export function HonoursBody({ honours, titles, records, past = [], years = [] }:
         <aside className="stack">
           <section className="panel" aria-labelledby="h-titles">
             <h2 id="h-titles">Medal table</h2>
+            <Reveal>
             <table className="table medals">
               <thead><tr><th scope="col">Owner</th><th scope="col" className="num">Gold</th><th scope="col" className="num">Silver</th><th scope="col" className="num">Bronze</th></tr></thead>
               <tbody>
-                {medals.map((m) => {
+                {medals.map((m, mi) => {
                   const t = titles.find((x) => x.owner === m.owner);
                   const won = t ? [...t.titles, ...t.wc.map((y) => `WC ${y}`)] : [];
                   return (
-                    <tr key={m.owner}>
+                    <tr key={m.owner} style={{ "--i": mi } as CSSProperties}>
                       <th scope="row"><Owner owner={m.owner} />{won.length > 0 && <span className="muted small medal-years">{won.join(", ")}</span>}</th>
                       <td className={m.gold ? "num medal gold" : "num muted"}>{m.gold}</td>
                       <td className={m.silver ? "num medal silver" : "num muted"}>{m.silver}</td>
@@ -369,6 +374,7 @@ export function HonoursBody({ honours, titles, records, past = [], years = [] }:
                 })}
               </tbody>
             </table>
+            </Reveal>
             <p className="muted small">IPL and World Cup leagues together.</p>
           </section>
           <section className="panel" aria-labelledby="h-records">
@@ -377,7 +383,7 @@ export function HonoursBody({ honours, titles, records, past = [], years = [] }:
               {records.map((r) => (
                 <li key={r.label}>
                   <span className="muted small">{r.label}</span>
-                  <Link href={r.href} className="record-line"><span>{r.who}</span><span className="num big">{pts(r.value)}</span></Link>
+                  <Link href={r.href} className="record-line"><span>{r.who}</span><span className="num big"><CountUp value={r.value} /></span></Link>
                   <span className="muted small">{r.detail}</span>
                 </li>
               ))}
@@ -411,15 +417,15 @@ function PastSeason({ year, rows }: { year: number; rows: PastStanding[] }) {
   return (
     <section className="panel" aria-labelledby={`past-${year}`}>
       <div className="section-head"><h3 id={`past-${year}`}>{year}</h3><p className="muted">{n ? `${n} matches` : ""}</p></div>
-      {n > 1 && (
+      {n > 1 && (<Reveal>
         <svg viewBox={`0 0 ${W} ${H}`} className="past-race" role="img" aria-label={`${year} race: ${winner} won with ${pts(sorted[0].points)}`}>
           {sorted.slice().reverse().map((r) => (
             <path key={r.owner} d={r.cumulative.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("")}
-              fill="none" stroke={r.rank <= 3 ? ownerColour(r.owner) : "#b4c0b5"} strokeWidth={r.rank === 1 ? 2.5 : 1.5}>
+              fill="none" stroke={r.rank <= 3 ? ownerColour(r.owner) : "#b4c0b5"} strokeWidth={r.rank === 1 ? 2.5 : 1.5} className="draw" pathLength={1}>
               <title>{`${r.owner}: ${pts(r.points)}`}</title>
             </path>
           ))}
-        </svg>
+        </svg></Reveal>
       )}
       <table className="table compact">
         <tbody>

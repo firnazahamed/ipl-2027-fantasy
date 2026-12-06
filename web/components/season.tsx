@@ -1,14 +1,12 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import type { PointsView } from "@/lib/points";
-import type { Leader, ResultCard, SeasonView, StandingRow } from "@/lib/views";
+import type { Leader, ResultCard, SeasonView } from "@/lib/views";
 import { Avatar } from "./Avatar";
 import { TeamTag } from "./market";
 import { Expand } from "./Expand";
-import { Trophy } from "./Trophy";
 import { RaceChart, RankChart } from "./points";
-import { ordinal, ownerColour, ownerStyle, pts } from "@/lib/format";
-import { Owner } from "./Shell";
+import { ownerColour, pts } from "@/lib/format";
+import { StandingsBoard } from "./Standings";
 
 export function SeasonHero({ view }: { view: SeasonView }) {
   const [first, second] = view.standings;
@@ -50,103 +48,6 @@ function Progress({ view }: { view: SeasonView }) {
 }
 
 /** Rank after each match, 1st at the top. One series per row, so no legend. */
-export function RankSpark({ ranks, of, colour, owner }: { ranks: number[]; of: number; colour: string; owner: string }) {
-  if (ranks.length < 2) return <span className="spark-empty" />;
-  const W = 120, H = 32, pad = 3;
-  const x = (i: number) => pad + (i * (W - 2 * pad)) / (ranks.length - 1);
-  const y = (r: number) => pad + ((r - 1) * (H - 2 * pad)) / Math.max(1, of - 1);
-  const d = ranks.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(r).toFixed(1)}`).join("");
-  const last = ranks.at(-1)!;
-  const best = Math.min(...ranks), worst = Math.max(...ranks);
-  return (
-    <svg className="spark" viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img"
-      aria-label={`${owner}'s rank by match: started ${ordinal(ranks[0])}, best ${ordinal(best)}, worst ${ordinal(worst)}, now ${ordinal(last)}`}>
-      <title>{`Rank by match: best ${ordinal(best)}, worst ${ordinal(worst)}`}</title>
-      <line x1={pad} x2={W - pad} y1={y(1)} y2={y(1)} className="spark-top" />
-      <path d={d} fill="none" stroke={colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(ranks.length - 1)} cy={y(last)} r={3} fill={colour} className="spark-dot" />
-    </svg>
-  );
-}
-
-export function Form({ form, of }: { form: StandingRow["form"]; of: number }) {
-  return (
-    <span className="form" aria-label={`Last ${form.length} weeks: ${form.map((f) => ordinal(f.rank)).join(", ")}`}>
-      {form.map((f) => (
-        <span key={f.week} className={f.rank === 1 ? "form-w win" : f.rank <= Math.ceil(of / 2) ? "form-w top" : "form-w"}
-          title={`Week ${f.week}: ${ordinal(f.rank)} with ${pts(f.points)}`}>
-          {f.rank}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-export function StandingsBoard({ view }: { view: SeasonView }) {
-  const played = view.matchesDone > 0;
-  return (
-    <section className="board" aria-labelledby="board-title">
-      <div className="section-head">
-        <h2 id="board-title">Table</h2>
-        {played && <p className="muted">After match {view.lastMatchNo ?? view.matchesDone}. The bar shows each total against the leader&apos;s.</p>}
-      </div>
-      <div className="row row-head" aria-hidden>
-        <span /><span />
-        <span className="num">Last match</span>
-        <span>Place by match</span>
-        <span>Last 5 weeks</span>
-        <span className="num">Points</span>
-      </div>
-      <ol className="standings">
-        {view.standings.map((s, i) => (
-          <li key={s.owner} className={`row${s.rank === 1 ? " leader" : ""}${s.rank <= 3 && played ? ` p${s.rank}` : ""}`}
-            style={{ ...ownerStyle(s.owner), "--i": i, "--share": s.ofLeader } as CSSProperties}>
-            <span className="rank" aria-label={`${ordinal(s.rank)} place`}>{s.rank}</span>
-            <span className="who-cell">
-              <Owner owner={s.owner} team={s.team} />
-              {played && <span className="share" aria-hidden><span /></span>}
-            </span>
-            <LastMatch points={s.lastMatch} move={s.matchMove} />
-            <RankSpark ranks={s.rankByMatch} of={view.owners} colour={ownerColour(s.owner)} owner={s.owner} />
-            <Form form={s.form} of={view.owners} />
-            <span className="points">
-              <span className="points-n">{pts(s.points)}</span>
-              {(s.gapAbove == null || s.adjustments !== 0) && (
-                <span className="gap">
-                  {s.gapAbove == null && (view.status === "complete"
-                    ? <span className="champion-badge"><Trophy size={12} />Champion</span> : "Leader")}
-                  {s.adjustments !== 0 && <span title="Includes penalties"> *</span>}
-                </span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {view.standings.some((s) => s.adjustments !== 0) && (
-        <p className="muted small">* Includes penalties: {view.standings.filter((s) => s.adjustments)
-          .map((s) => `${s.owner} ${s.adjustments}`).join(", ")}.</p>
-      )}
-    </section>
-  );
-}
-
-/** Points from the latest match, and places moved because of it. */
-function LastMatch({ points, move }: { points: number | null; move: number }) {
-  if (points == null) return <span className="last" />;
-  return (
-    <span className="last">
-      <span className={points > 0 ? "last-pts gain" : "last-pts"} aria-label={`${pts(points)} points in the last match`}>
-        {points > 0 ? "+" : ""}{pts(points)}
-      </span>
-      {move === 0
-        ? <span className="move" aria-label="No change in place">–</span>
-        : <span className={move > 0 ? "move up" : "move down"} aria-label={`${move > 0 ? "Up" : "Down"} ${Math.abs(move)} ${Math.abs(move) === 1 ? "place" : "places"}`}>
-            {move > 0 ? "▲" : "▼"}{Math.abs(move)}
-          </span>}
-    </span>
-  );
-}
-
 export function Results({ cards }: { cards: ResultCard[] }) {
   return (
     <section className="panel" aria-labelledby="results-title">
