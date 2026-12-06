@@ -13,7 +13,7 @@ export type PointsView = {
   vs: string | null;
   ranks: Map<string, number[]>;     // rank after each match (1 = top)
   focusPlayers: { id: string; name: string; total: number; perWeek: number[]; perMatch: number[]; matches: number; captained: number }[];
-  players: { id: string; name: string; bat: number; bowl: number; field: number; bonus: number; total: number; matches: number;
+  players: { id: string; name: string; bat: number; bowl: number; field: number; bonus: number; unsplit: number; total: number; matches: number;
     owner: string | null; perWeek: number[] }[];
 };
 
@@ -63,11 +63,12 @@ export function pointsView(b: SeasonBundle, focusOwner?: string, vsOwner?: strin
   const agg = new Map<string, PointsView["players"][number]>();
   for (const p of b.playerPoints) {
     const a = agg.get(p.player_id) ?? { id: p.player_id, name: b.players.get(p.player_id) ?? p.player_id,
-      bat: 0, bowl: 0, field: 0, bonus: 0, total: 0, matches: 0, owner: ownerAtEnd.get(p.player_id) ?? null,
+      bat: 0, bowl: 0, field: 0, bonus: 0, unsplit: 0, total: 0, matches: 0, owner: ownerAtEnd.get(p.player_id) ?? null,
       perWeek: weeks.map(() => 0) };
     const wi = weeks.indexOf(weekOf.get(p.match_id) ?? -1);
     if (wi >= 0) a.perWeek[wi] += p.total;
-    a.bat += p.batting; a.bowl += p.bowling; a.field += p.fielding; a.bonus += p.bonus; a.total += p.total; a.matches += 1;
+    a.bat += p.batting; a.bowl += p.bowling; a.field += p.fielding; a.bonus += p.bonus; a.unsplit += p.unsplit ?? 0;
+    a.total += p.total; a.matches += 1;
     agg.set(p.player_id, a);
   }
   const players = [...agg.values()].sort((x, y) => y.total - x.total);

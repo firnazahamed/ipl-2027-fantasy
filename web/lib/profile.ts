@@ -1,6 +1,6 @@
 // Player profile and the player search list. Pure shaping: rows in, views out.
 import type { BatLine, BowlLine, Lineup, PlayerSeason, Role, SeasonBundle, SeasonPlayer, Slot } from "./data";
-import { settledWeek } from "./views";
+import { ownedOnly, settledWeek } from "./views";
 
 /** IPL team on each side of a match, worked out from the players' season teams. */
 export function matchTeams(b: SeasonBundle, sp: SeasonPlayer[]): Map<string, [string | null, string | null]> {
@@ -28,6 +28,7 @@ export type ProfileMatch = {
   matchId: string; matchNo: number; week: number | null; opponent: string | null; won: boolean | null; potm: boolean;
   bat?: BatLine; bowl?: BowlLine; batting: number; bowling: number; fielding: number; bonus: number; total: number;
   owner: string | null; slot: Slot | null;
+  unsplit: boolean;                  // total only (2020-2021 sheets)
 };
 export type ProfileSeason = {
   year: number; points: number | null; matches: number; owners: string[]; source: "matches" | "sheet";
@@ -81,7 +82,7 @@ export function playerProfile(id: string, name: string, bundles: SeasonBundle[],
         opponent: p.team_no === 1 ? sides[1] : p.team_no === 2 ? sides[0] : null,
         won: m.winner_team_no && p.team_no ? m.winner_team_no === p.team_no : null,
         bat: bat && bat.how !== "DNB" ? bat : undefined, bowl, batting: p.batting, bowling: p.bowling, fielding: p.fielding, bonus: p.bonus, total: p.total,
-        owner: l?.owner ?? null, slot: l?.slot ?? null,
+        owner: l?.owner ?? null, slot: l?.slot ?? null, unsplit: (p.unsplit ?? 0) !== 0,
       });
       s.split.batting += p.batting; s.split.bowling += p.bowling; s.split.fielding += p.fielding; s.split.bonus += p.bonus;
       if (bat && bat.how !== "DNB") {
@@ -104,6 +105,10 @@ export function playerProfile(id: string, name: string, bundles: SeasonBundle[],
     if (seasons.has(h.season)) {
       const s = seasons.get(h.season)!;
       if (!s.owners.length) s.owners = h.owners;
+      // Owned-only seasons (2020, 2021) list just the matches he played for an owner; the
+      // history sheet has his whole season, so its total wins.
+      const b = bundles.find((x) => x.season.year === h.season);
+      if (b && ownedOnly(b) && h.points != null) s.points = h.points;
       continue;
     }
     if (h.points == null && !h.owners.length) continue;

@@ -234,8 +234,10 @@ function PlayerRows({ view, from, to }: { view: PointsView; from: number; to: nu
               <td className="muted">{i + 1}</td>
               <th scope="row" className="sticky"><Link href={`/players/${p.id}`}>{p.name}</Link></th>
               <td>{p.owner ? <span className="who"><span className="swatch" style={{ background: ownerColour(p.owner) }} aria-hidden />{p.owner}</span> : <span className="muted">Unsold</span>}</td>
-              <td className="num">{p.matches}</td><td className="num">{pts(p.bat)}</td><td className="num">{pts(p.bowl)}</td>
-              <td className="num">{pts(p.field)}</td><td className="num">{pts(p.bonus)}</td><td className="num strong">{pts(p.total)}</td>
+              <td className="num">{p.matches}</td>
+              {p.unsplit ? <><td className="num muted">–</td><td className="num muted">–</td><td className="num muted">–</td><td className="num muted">–</td></>
+                : <><td className="num">{pts(p.bat)}</td><td className="num">{pts(p.bowl)}</td><td className="num">{pts(p.field)}</td><td className="num">{pts(p.bonus)}</td></>}
+              <td className="num strong">{pts(p.total)}</td>
               {p.perWeek.map((v, w) => <td key={w} className="num" style={heat(v, max)}>{v || ""}</td>)}
             </tr>
           ); })}

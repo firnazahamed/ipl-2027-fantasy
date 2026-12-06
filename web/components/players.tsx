@@ -110,8 +110,9 @@ function MatchTable({ rows }: { rows: ProfileMatch[] }) {
               <td>{r.opponent ? <TeamTag team={r.opponent} /> : "–"}{r.won != null && <span className={r.won ? "res up" : "res down"}>{r.won ? "W" : "L"}</span>}</td>
               <td title={r.bat?.how}>{batText(r)}</td>
               <td>{bowlText(r)}</td>
+              {r.unsplit ? <td className="num muted" colSpan={3} title="The old sheet kept the total only">total only</td> : <>
               <td className="num">{r.batting}</td><td className="num">{r.bowling}</td>
-              <td className="num">{r.fielding + r.bonus}{r.potm && <span className="potm-tag" title="Player of the match"> ★</span>}</td>
+              <td className="num">{r.fielding + r.bonus}{r.potm && <span className="potm-tag" title="Player of the match"> ★</span>}</td></>}
               <td className="num strong">{r.total}</td>
               <td>{r.owner ? <span className="who" style={ownerStyle(r.owner)}><span className="swatch" style={{ background: "var(--owner)" }} aria-hidden />{r.owner}
                 {r.slot && r.slot !== "XI" && <span className="muted small"> {SLOT_LABEL[r.slot]}</span>}</span> : <span className="muted">–</span>}</td>
@@ -191,7 +192,8 @@ export function ProfileBody({ p }: { p: Profile }) {
               </tbody>
             </table>
           </div>
-          <p className="muted small">Seasons before 2023 come from the old history sheet, which kept season totals only.</p>
+          <p className="muted small">Seasons without their own page come from the old history sheet, which kept season totals only.
+            For 2020 and 2021 the season total is the history sheet&apos;s; the matches listed are those he played for an owner.</p>
         </section>
         {recent.map((s, i) => (
           <section key={s.year} id={`pr-${s.year}`} className="panel" aria-labelledby={`prh-${s.year}`}>

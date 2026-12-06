@@ -17,6 +17,7 @@ export type BowlLine = { o: string; m: number; r: number; w: number; econ: numbe
 export type PlayerPoints = {
   match_id: string; player_id: string; team_no: number | null;
   batting: number; bowling: number; fielding: number; bonus: number; total: number;
+  unsplit?: number;              // points with no split (2020-2021 owned players, from the old sheets)
   breakdown: { bat?: BatLine; bowl?: BowlLine } | null;
 };
 export type Slot = "C" | "VC" | "XI" | "SUB" | "BENCH";

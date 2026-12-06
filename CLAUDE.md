@@ -15,7 +15,7 @@ draft loaders. Deployed in December 2026 (see Next steps).
 provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
 matches and puts every one in the same week as the 2026 history; `jobs/ingest.py --dry-run` reports idle.
 
-Supabase migrations: the user has run 001-006 (005, then 004 again, then 006); 007 (`players.image`) is new. The league uses a draft, not an
+Supabase migrations: the user has run 001-008 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`). The league uses a draft, not an
 auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py`. Say "draft", never "auction".
 
 ## Next steps, in order
@@ -62,7 +62,14 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
 - **Scoring data** comes from ESPNcricinfo's page JSON (`__NEXT_DATA__`) through ScraperAPI. Player ids are
   ESPN `objectId`s. Players not yet on ESPN get placeholder ids (`x-<name>`); the job swaps in the real id
   the first time they play.
-- **History** is stored as scored at the time (rules changed between seasons), never rescored.
+- **History** is stored as scored at the time (rules changed between seasons), never rescored. Full season pages:
+  2019-2026 (`scripts/import_history.py` for 2023-2026 from the old apps; `scripts/import_old_seasons.py` for
+  2019-2022 from the league's old Google Sheets, downloaded to `data/old_sheets/<year>.xlsx`). 2018 has only its
+  final table and race (`past_standings`). 2022 has full scorecards (`~/Documents/CT/Scorecards`). 2019-2021 have
+  points for owned players only, stored as `unsplit` totals (`seasons.rules.player_points = "owned"`): captain x2,
+  subs/reserves half in those years. 2019: owner match points come from the sheet's by-match table and the
+  per-owner breakdown (`lines`) is empty, because the sheet doesn't mark that week's four half-point reserves.
+  2022 has the sheet's "Gamble" column as point adjustments. Every imported season reproduces its final table.
 - **Player photos** are ESPN headshot paths in `players.image`, shown through ESPN's image server
   (`photoUrl` in `web/lib/format.ts`); initials when missing. `scripts/load_player_images.py <series URL>`
   fills a season from its squad pages (~11 ScraperAPI requests); the scoring job adds new players' photos.

@@ -86,7 +86,9 @@ export function MatchBody({ view }: { view: MatchView }) {
           {hasCard && innings.map((i) => (i.batters.length || i.bowlers.length) ? <Innings key={i.no} {...i} /> : null)}
           {all.length > 0 && (
             <section className="panel" aria-labelledby="sic-points">
-              <div className="section-head"><h2 id="sic-points">SIC points</h2><p className="muted">Before captain and vice-captain multipliers</p></div>
+              <div className="section-head"><h2 id="sic-points">SIC points</h2><p className="muted">{view.ownedOnly
+                ? `Owned players only: the ${m.season} sheet kept their points, not full scorecards`
+                : "Before captain and vice-captain multipliers"}</p></div>
               <div className="scroll"><table className="table">
                 <thead><tr><th scope="col">Player</th><th scope="col">Owner</th><th scope="col" className="num">Bat</th>
                   <th scope="col" className="num">Bowl</th><th scope="col" className="num">Field</th>
@@ -96,8 +98,8 @@ export function MatchBody({ view }: { view: MatchView }) {
                     <tr key={p.id}>
                       <th scope="row"><Link href={`/players/${p.id}`}>{p.name}</Link>{p.potm && <span className="potm" title="Player of the match">POTM</span>}</th>
                       <td><OwnerCell p={p} /></td>
-                      <td className="num">{dash(p.batting)}</td><td className="num">{dash(p.bowling)}</td>
-                      <td className="num">{dash(p.fielding)}</td><td className="num">{dash(p.bonus)}</td>
+                      <td className="num">{p.unsplit ? "–" : dash(p.batting)}</td><td className="num">{p.unsplit ? "–" : dash(p.bowling)}</td>
+                      <td className="num">{p.unsplit ? "–" : dash(p.fielding)}</td><td className="num">{p.unsplit ? "–" : dash(p.bonus)}</td>
                       <td className="num strong">{pts(p.total)}</td>
                     </tr>
                   ))}
@@ -245,7 +247,7 @@ export function OwnerBody({ owner, seasons, honours }: { owner: string; seasons:
             ))}
           </tbody>
         </table>
-        <p className="muted small">Match-by-match data starts in 2023. Earlier finishes are on the honours page.</p>
+        <p className="muted small">Match-by-match data starts in {seasons.length ? Math.min(...seasons.map((s) => s.year)) : 2020}. Earlier finishes are on the honours page.</p>
       </section>
     </>
   );
@@ -392,7 +394,9 @@ export function HonoursBody({ honours, titles, records, past = [], years = [] }:
     const c = (place: number) => honours.filter((h) => h.owner === owner && h.place === place).length;
     return { owner, gold: c(1), silver: c(2), bronze: c(3) };
   }).sort((a, b) => b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze || a.owner.localeCompare(b.owner));
-  const pastYears = [...new Set(past.map((p) => p.season))].sort((a, b) => b - a);
+  // Seasons with their own page don't need the summary card as well.
+  const pastYears = [...new Set(past.map((p) => p.season))].filter((y) => !years.includes(y)).sort((a, b) => b - a);
+  const firstFull = years.length ? Math.min(...years) : null;
   const seasons = [...new Set(honours.map((h) => `${h.season}|${h.competition}`))]
     .map((k) => { const [s, c] = k.split("|"); return { season: Number(s), comp: c }; })
     .sort((a, b) => b.season - a.season || (a.comp === "IPL" ? -1 : 1));
@@ -455,13 +459,13 @@ export function HonoursBody({ honours, titles, records, past = [], years = [] }:
                 </li>
               ))}
             </ul>
-            <p className="muted small">From 2023, when match-by-match records begin.</p>
+            <p className="muted small">From {firstFull ?? 2020}, when match-by-match records begin.</p>
           </section>
         </aside>
       </div>
       <section className="past" aria-labelledby="h-past">
         <h2 id="h-past" className="band">Every season</h2>
-        <p className="muted">From 2023 each season has its own page. Earlier seasons keep their final table and the race.</p>
+        <p className="muted">From {firstFull ?? 2020} each season has its own page. Earlier seasons keep their final table and the race.</p>
         {years.length > 0 && <nav className="season-tabs" aria-label="Seasons with their own page">
           {years.map((y) => <Link key={y} href={`/${y}`}>{y}</Link>)}</nav>}
         <div className="past-grid">

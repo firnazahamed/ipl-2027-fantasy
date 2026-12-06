@@ -37,6 +37,11 @@ ALIASES = {
     "viijayakanth viyaskanth": "vijayakanth viyaskanth", "vishwanath pratap singh": "vishwanath singh",
     "vyshak vijaykumar": "vijaykumar vyshak", "wanindu hasaranga de silva": "wanindu hasaranga",
     "yudhvir singh charak": "yudhvir singh",
+    # 2019 sheet spellings
+    "rashid khan arman": "rashid khan", "harpreet bhar": "harpreet brar", "m.ashwin": "murugan ashwin",
+    "mujeeb zadran": "mujeeb ur rahman", "kuldeep singh yadav": "kuldeep yadav", "varun cv": "varun chakravarthy",
+    "colin de grandhomme": "colin de grandhomme", "barinder singh sran": "barinder sran",
+    "carlos brathwaite": "carlos brathwaite", "billy stanlake": "billy stanlake",
 }
 
 ROLES = {"batter": "BAT", "batsman": "BAT", "bat": "BAT", "bowler": "BOWL", "bowl": "BOWL",

@@ -27,6 +27,7 @@ export type SeasonView = {
   weeks: { week: number; done: number; total: number }[];
   currentWeek: number | null;
   lastMatchNo: number | null;   // the latest finished match
+  ownedOnly: boolean;           // player points for owned players only (2020, 2021)
   standings: StandingRow[];
 };
 
@@ -114,7 +115,7 @@ export function seasonView(b: SeasonBundle): SeasonView {
   return {
     year: b.season.year, status: b.season.status, owners: owners.length,
     matchesDone: done.length, matchesTotal: b.matches.length, weeks, currentWeek: current,
-    lastMatchNo: lastDone?.match_no ?? null, standings,
+    lastMatchNo: lastDone?.match_no ?? null, ownedOnly: ownedOnly(b), standings,
   };
 }
 
@@ -169,12 +170,13 @@ export function topScorers(b: SeasonBundle, n: number): Leader[] {
 export type MatchView = {
   match: Match;
   weekRanks: { owner: string; points: number }[];
+  ownedOnly: boolean;
   teams: { teamNo: number; players: MatchPlayer[] }[];
 };
 
 export type MatchPlayer = { id: string; name: string; batting: number; bowling: number; fielding: number;
   bonus: number; total: number; owner: string | null; slot: Slot | null; potm: boolean; teamNo: number;
-  bat: BatLine | null; bowl: BowlLine | null };
+  bat: BatLine | null; bowl: BowlLine | null; unsplit: boolean };
 
 export function matchView(b: SeasonBundle, matchId: string): MatchView | null {
   const match = b.matches.find((m) => m.id === matchId);
@@ -185,14 +187,17 @@ export function matchView(b: SeasonBundle, matchId: string): MatchView | null {
     batting: p.batting, bowling: p.bowling, fielding: p.fielding, bonus: p.bonus, total: p.total,
     owner: held.get(p.player_id)?.owner ?? null, slot: held.get(p.player_id)?.slot ?? null,
     potm: match.player_of_match === p.player_id, teamNo: p.team_no ?? 0,
-    bat: p.breakdown?.bat ?? null, bowl: p.breakdown?.bowl ?? null,
+    bat: p.breakdown?.bat ?? null, bowl: p.breakdown?.bowl ?? null, unsplit: (p.unsplit ?? 0) !== 0,
   }));
   const teams = [1, 2].map((t) => ({
     teamNo: t, players: rows.filter((r) => r.teamNo === t).sort((x, y) => y.total - x.total) }));
   const weekRanks = b.ownerPoints.filter((p) => p.match_id === matchId)
     .map((p) => ({ owner: p.owner, points: p.points })).sort((x, y) => y.points - x.points);
-  return { match, weekRanks, teams };
+  return { match, weekRanks, teams, ownedOnly: ownedOnly(b) };
 }
+
+/** Seasons whose sheets kept points for owned players only (2020, 2021): no unowned players, no split. */
+export const ownedOnly = (b: SeasonBundle) => (b.season.rules as { player_points?: string } | null)?.player_points === "owned";
 
 export type SquadView = {
   week: number;

@@ -178,10 +178,10 @@ export function Results({ cards }: { cards: ResultCard[] }) {
   );
 }
 
-export function Leaders({ leaders, images }: { leaders: Leader[]; images: Map<string, string> }) {
+export function Leaders({ leaders, images, ownedOnly = false }: { leaders: Leader[]; images: Map<string, string>; ownedOnly?: boolean }) {
   return (
     <section className="panel" aria-labelledby="leaders-title">
-      <h2 id="leaders-title">Top scorers</h2>
+      <div className="section-head"><h2 id="leaders-title">Top scorers</h2>{ownedOnly && <p className="muted">Owned players only</p>}</div>
       <ol className="leaders">
         {leaders.map((l, i) => (
           <li key={l.id}>
@@ -223,7 +223,7 @@ export function SeasonPage({ view, race, results, leaders, images, years }:
             </section>
           )}
           <Results cards={results} />
-          <Leaders leaders={leaders} images={images} />
+          <Leaders leaders={leaders} images={images} ownedOnly={view.ownedOnly} />
         </div>
       </div>
     </>
