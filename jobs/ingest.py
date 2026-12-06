@@ -27,7 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import Supabase, fetch_espn, tell_site_to_refresh  # noqa: E402
 
-from sic_engine.adapters.espn_json import ShapeChanged, extract_page_json, match_state, parse_match  # noqa: E402
+from sic_engine.adapters.espn_json import ShapeChanged, extract_page_json, match_state, parse_match, player_images  # noqa: E402
 from sic_engine.ingest import OwnerWeek, owner_match_rows, player_rows  # noqa: E402
 from sic_engine.rules import load_rules  # noqa: E402
 from sic_engine.scoring import score_match  # noqa: E402
@@ -58,6 +58,7 @@ def score_due(db: Supabase, season: dict, rules, now: datetime, fetch, limit: in
     placeholders = {norm(n): pid for pid, n in players.items() if pid.startswith("x-")}
     series = season.get("espn_series_id") or "ipl"
     scored = 0
+    photos: set[str] | None = None
     for m in due:
         try:
             page = extract_page_json(fetch(f"https://www.espncricinfo.com/series/{series}/scorecard/{m['id']}"))
@@ -100,6 +101,13 @@ def score_due(db: Supabase, season: dict, rules, now: datetime, fetch, limit: in
                 merge_player(db, ph, p.player_id, season["year"])
                 log.append(f"linked {p.name}: {ph} -> {p.player_id}")
         db.upsert("player_match_points", player_rows(mi, result), "match_id,player_id")
+        # Photos for players who don't have one yet (draft picks ESPN hadn't listed, new call-ups).
+        if photos is None:
+            photos = {p["id"] for p in db.get("players", select="id", image=("not.is", "null"))}
+        new_photos = [{"id": pid, "name": players[pid], "image": img} for pid, img in player_images(page).items()
+                      if pid in players and pid not in photos]
+        db.upsert("players", new_photos, "id")
+        photos.update(r["id"] for r in new_photos)
         abbrev = {}
         for t in meta.get("teams", []):
             abbrev[t["team"]["id"]] = t["team"].get("abbreviation")

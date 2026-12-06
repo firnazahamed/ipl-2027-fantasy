@@ -16,9 +16,8 @@ function PlayerLink({ id, name }: { id: string; name: string }) {
   return id.startsWith("x-") ? <>{name}</> : <Link href={`/players/${id}`}>{name}</Link>;
 }
 
-export function TeamTag({ team }: { team: string | null }) {
-  return team ? <span className={`team-tag team-${team.toLowerCase()}`}>{team}</span> : null;
-}
+import { TeamTag } from "./TeamTag";
+export { TeamTag };
 
 function Head({ title, year, years, base, sub, children }:
   { title: string; year: number; years: number[]; base: string; sub: ReactNode; children?: ReactNode }) {

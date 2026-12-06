@@ -10,6 +10,9 @@ export type StandingRow = {
   points: number;
   gapAbove: number | null;      // points behind the owner one place above
   movement: number;             // places gained since the end of the previous week (+ = up)
+  lastMatch: number | null;     // points in the latest finished match (null before any)
+  matchMove: number;            // places gained since the match before it (+ = up)
+  ofLeader: number;             // points as a share of the leader's, 0-1
   rankByMatch: number[];        // rank after each finished match
   form: { week: number; rank: number; points: number }[]; // last 5 finished weeks
   adjustments: number;
@@ -23,8 +26,16 @@ export type SeasonView = {
   matchesTotal: number;
   weeks: { week: number; done: number; total: number }[];
   currentWeek: number | null;
+  lastMatchNo: number | null;   // the latest finished match
   standings: StandingRow[];
 };
+
+/** The week of the latest finished match: whose squads and lineups count as "now". Falls back to
+ *  the latest week with lineups before any match is played. An open week's early lineups don't count. */
+export function settledWeek(b: SeasonBundle): number {
+  const played = b.matches.filter((m) => DONE.has(m.status) && m.week_no != null).map((m) => m.week_no!);
+  return played.length ? Math.max(...played) : Math.max(0, ...b.lineups.map((l) => l.week_no));
+}
 
 /** Rank with ties sharing the higher place: 1, 2, 2, 4. */
 export function rankOf(values: Map<string, number>): Map<string, number> {
@@ -67,6 +78,7 @@ export function seasonView(b: SeasonBundle): SeasonView {
   const totals = new Map(owners.map((o) => [o, running.get(o)! + adj.get(o)!]));
   const rank = rankOf(totals);
 
+  const lastDone = done.at(-1);
   const finishedWeeks = [...weekPoints.keys()].sort((x, y) => x - y);
   const lastWeek = finishedWeeks.at(-1);
   const prevRanks = finishedWeeks.length > 1 ? rankAtWeekEnd.get(finishedWeeks.at(-2)!) : undefined;
@@ -80,6 +92,9 @@ export function seasonView(b: SeasonBundle): SeasonView {
       points: totals.get(o)!,
       gapAbove: null as number | null,
       movement: prevRanks ? prevRanks.get(o)! - rank.get(o)! : 0,
+      lastMatch: lastDone ? byMatch.get(lastDone.id)?.get(o) ?? 0 : null,
+      matchMove: rankHistory.get(o)!.length > 1 ? rankHistory.get(o)!.at(-2)! - rank.get(o)! : 0,
+      ofLeader: 0,
       rankByMatch: rankHistory.get(o)!,
       form: finishedWeeks.slice(-5).map((w) => ({
         week: w, rank: weekRanks.get(w)!.get(o)!, points: weekPoints.get(w)!.get(o)! })),
@@ -87,6 +102,8 @@ export function seasonView(b: SeasonBundle): SeasonView {
     }))
     .sort((x, y) => x.rank - y.rank || x.owner.localeCompare(y.owner));
   standings.forEach((s, i) => (s.gapAbove = i === 0 ? null : standings[i - 1].points - s.points));
+  const top = Math.max(1, standings[0]?.points ?? 1);
+  standings.forEach((s) => (s.ofLeader = Math.max(0, s.points) / top));
 
   const weeks = b.weeks.map((w) => {
     const ms = b.matches.filter((m) => m.week_no === w.week_no);
@@ -96,7 +113,8 @@ export function seasonView(b: SeasonBundle): SeasonView {
 
   return {
     year: b.season.year, status: b.season.status, owners: owners.length,
-    matchesDone: done.length, matchesTotal: b.matches.length, weeks, currentWeek: current, standings,
+    matchesDone: done.length, matchesTotal: b.matches.length, weeks, currentWeek: current,
+    lastMatchNo: lastDone?.match_no ?? null, standings,
   };
 }
 
@@ -141,8 +159,7 @@ export function topScorers(b: SeasonBundle, n: number): Leader[] {
     l.points += p.total; l.matches += 1; l.best = Math.max(l.best, p.total);
     agg.set(p.player_id, l);
   }
-  const lastWeek = Math.max(0, ...b.lineups.map((l) => l.week_no));
-  const held = holders(b, lastWeek);
+  const held = holders(b, settledWeek(b));
   return [...agg.values()]
     .sort((x, y) => y.points - x.points)
     .slice(0, n)
@@ -203,13 +220,13 @@ export function squadView(b: SeasonBundle, week: number): SquadView {
   return { week, owners };
 }
 
-export type OwnerSeason = { year: number; team: string; rank: number; points: number; of: number };
+export type OwnerSeason = { year: number; team: string; rank: number; points: number; of: number; complete: boolean };
 
 export function ownerSeasons(bundles: SeasonBundle[], owner: string): OwnerSeason[] {
   return bundles.flatMap((b) => {
     const v = seasonView(b);
     const row = v.standings.find((s) => s.owner === owner);
-    return row ? [{ year: v.year, team: row.team, rank: row.rank, points: row.points, of: v.owners }] : [];
+    return row ? [{ year: v.year, team: row.team, rank: row.rank, points: row.points, of: v.owners, complete: v.status === "complete" }] : [];
   });
 }
 

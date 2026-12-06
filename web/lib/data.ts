@@ -129,8 +129,27 @@ export const getPlayerExtras = cache(async (id: string) => {
     select<SeasonPlayer>("season_players", { eq: { player_id: id }, order: ["season.desc"] }),
     select<PlayerSeason>("player_seasons", { eq: { player_id: id }, order: ["season.asc"] }),
   ]);
-  return { seasons, history };
+  return { seasons, history, image: await playerImage(id) };
 });
+
+/** ESPN image paths by player id. Empty if migration 007 (players.image) hasn't been run yet. */
+export const getPlayerImages = cache(async (): Promise<Map<string, string>> => {
+  try {
+    const rows = await select<{ id: string; image: string | null }>("players", { select: "id,image" });
+    return new Map(rows.filter((r) => r.image).map((r) => [r.id, r.image!]));
+  } catch {
+    return new Map();
+  }
+});
+
+async function playerImage(id: string): Promise<string | null> {
+  try {
+    const [row] = await select<{ image: string | null }>("players", { select: "image", eq: { id } });
+    return row?.image ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** Every player with a season row, for the player search. */
 export const getAllSeasonPlayers = cache(async (): Promise<SeasonPlayer[]> =>

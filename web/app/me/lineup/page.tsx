@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { LineupPicker } from "@/components/LineupPicker";
 import { me } from "@/lib/auth";
 import { lineupPage, liveSeason, weekStates } from "@/lib/owner";
+import { TeamTag } from "@/components/TeamTag";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pick your lineup" };
@@ -38,7 +39,7 @@ export default async function LineupRoute({ searchParams }: { searchParams: Prom
         {data.fixtures.length > 0 && (
           <ul className="fixtures" aria-label="Matches per team this week">
             {data.fixtures.map(([team, n]) => (
-              <li key={team} className={`g${Math.min(n, 3)}`}><span className={`team-tag team-${team.toLowerCase()}`}>{team}</span><strong>{n}</strong></li>
+              <li key={team} className={`g${Math.min(n, 3)}`}><TeamTag team={team} /><strong>{n}</strong></li>
             ))}
           </ul>
         )}

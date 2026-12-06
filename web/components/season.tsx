@@ -1,16 +1,22 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
+import type { PointsView } from "@/lib/points";
 import type { Leader, ResultCard, SeasonView, StandingRow } from "@/lib/views";
+import { Avatar } from "./Avatar";
+import { TeamTag } from "./market";
+import { Expand } from "./Expand";
+import { Trophy } from "./Trophy";
+import { RaceChart, RankChart } from "./points";
 import { ordinal, ownerColour, ownerStyle, pts } from "@/lib/format";
 import { Owner } from "./Shell";
 
 export function SeasonHero({ view }: { view: SeasonView }) {
   const [first, second] = view.standings;
   const complete = view.status === "complete";
-  const week = view.currentWeek;
   const headline = !first ? `${view.year} is being set up`
     : complete ? `${first.owner} won ${view.year}`
     : view.matchesDone === 0 ? `${view.year} starts soon`
-    : `${first.owner} leads after week ${week}`;
+    : `${first.owner} leads after match ${view.lastMatchNo ?? view.matchesDone}`;
   const margin = first && second ? first.points - second.points : 0;
   return (
     <section className="hero" aria-labelledby="hero-title">
@@ -77,27 +83,41 @@ export function Form({ form, of }: { form: StandingRow["form"]; of: number }) {
 }
 
 export function StandingsBoard({ view }: { view: SeasonView }) {
+  const played = view.matchesDone > 0;
   return (
     <section className="board" aria-labelledby="board-title">
       <div className="section-head">
         <h2 id="board-title">Table</h2>
-        <p className="muted">Week ranks for the last five weeks. Gold is a week win.</p>
+        {played && <p className="muted">After match {view.lastMatchNo ?? view.matchesDone}. The bar shows each total against the leader&apos;s.</p>}
+      </div>
+      <div className="row row-head" aria-hidden>
+        <span /><span />
+        <span className="num">Last match</span>
+        <span>Place by match</span>
+        <span>Last 5 weeks</span>
+        <span className="num">Points</span>
       </div>
       <ol className="standings">
-        {view.standings.map((s) => (
-          <li key={s.owner} className={s.rank === 1 ? "row leader" : "row"}
-            style={ownerStyle(s.owner)}>
+        {view.standings.map((s, i) => (
+          <li key={s.owner} className={`row${s.rank === 1 ? " leader" : ""}${s.rank <= 3 && played ? ` p${s.rank}` : ""}`}
+            style={{ ...ownerStyle(s.owner), "--i": i, "--share": s.ofLeader } as CSSProperties}>
             <span className="rank" aria-label={`${ordinal(s.rank)} place`}>{s.rank}</span>
-            <Owner owner={s.owner} team={s.team} />
-            <Movement m={s.movement} />
+            <span className="who-cell">
+              <Owner owner={s.owner} team={s.team} />
+              {played && <span className="share" aria-hidden><span /></span>}
+            </span>
+            <LastMatch points={s.lastMatch} move={s.matchMove} />
             <RankSpark ranks={s.rankByMatch} of={view.owners} colour={ownerColour(s.owner)} owner={s.owner} />
             <Form form={s.form} of={view.owners} />
             <span className="points">
               <span className="points-n">{pts(s.points)}</span>
-              <span className="gap">
-                {s.gapAbove == null ? (view.status === "complete" ? "Champion" : "Leader") : `−${pts(s.gapAbove)}`}
-                {s.adjustments !== 0 && <span title="Includes penalties"> *</span>}
-              </span>
+              {(s.gapAbove == null || s.adjustments !== 0) && (
+                <span className="gap">
+                  {s.gapAbove == null && (view.status === "complete"
+                    ? <span className="champion-badge"><Trophy size={12} />Champion</span> : "Leader")}
+                  {s.adjustments !== 0 && <span title="Includes penalties"> *</span>}
+                </span>
+              )}
             </span>
           </li>
         ))}
@@ -110,11 +130,19 @@ export function StandingsBoard({ view }: { view: SeasonView }) {
   );
 }
 
-function Movement({ m }: { m: number }) {
-  if (!m) return <span className="move" aria-label="No change this week">&nbsp;</span>;
+/** Points from the latest match, and places moved because of it. */
+function LastMatch({ points, move }: { points: number | null; move: number }) {
+  if (points == null) return <span className="last" />;
   return (
-    <span className={m > 0 ? "move up" : "move down"} aria-label={`${m > 0 ? "Up" : "Down"} ${Math.abs(m)} this week`}>
-      {m > 0 ? "▲" : "▼"}{Math.abs(m)}
+    <span className="last">
+      <span className={points > 0 ? "last-pts gain" : "last-pts"} aria-label={`${pts(points)} points in the last match`}>
+        {points > 0 ? "+" : ""}{pts(points)}
+      </span>
+      {move === 0
+        ? <span className="move" aria-label="No change in place">–</span>
+        : <span className={move > 0 ? "move up" : "move down"} aria-label={`${move > 0 ? "Up" : "Down"} ${Math.abs(move)} ${Math.abs(move) === 1 ? "place" : "places"}`}>
+            {move > 0 ? "▲" : "▼"}{Math.abs(move)}
+          </span>}
     </span>
   );
 }
@@ -127,7 +155,10 @@ export function Results({ cards }: { cards: ResultCard[] }) {
         {cards.map((c) => (
           <li key={c.match.id}>
             <Link href={`/matches/${c.match.id}`} className="result">
-              <span className="result-no">Match {c.match.match_no}</span>
+              <span className="result-no">
+                Match {c.match.match_no}
+                {c.match.team1 && c.match.team2 && <span className="fixture"><TeamTag team={c.match.team1} /> <TeamTag team={c.match.team2} /></span>}
+              </span>
               {c.topPlayer && (
                 <span className="result-line">
                   <span>{c.topPlayer.name}</span><span className="num">{pts(c.topPlayer.points)}</span>
@@ -135,7 +166,8 @@ export function Results({ cards }: { cards: ResultCard[] }) {
               )}
               {c.topOwner && (
                 <span className="result-line muted">
-                  <span>Best owner: {c.topOwner.owner}</span><span className="num">{pts(c.topOwner.points)}</span>
+                  <span className="who"><span className="swatch" style={{ background: ownerColour(c.topOwner.owner) }} aria-hidden />Best owner: {c.topOwner.owner}</span>
+                  <span className="num">{pts(c.topOwner.points)}</span>
                 </span>
               )}
             </Link>
@@ -146,7 +178,7 @@ export function Results({ cards }: { cards: ResultCard[] }) {
   );
 }
 
-export function Leaders({ leaders }: { leaders: Leader[] }) {
+export function Leaders({ leaders, images }: { leaders: Leader[]; images: Map<string, string> }) {
   return (
     <section className="panel" aria-labelledby="leaders-title">
       <h2 id="leaders-title">Top scorers</h2>
@@ -154,8 +186,11 @@ export function Leaders({ leaders }: { leaders: Leader[] }) {
         {leaders.map((l, i) => (
           <li key={l.id}>
             <span className="leader-rank">{i + 1}</span>
-            <Link href={`/players/${l.id}`} className="leader-name">{l.name}</Link>
-            <span className="leader-owner muted">{l.owner ?? "Unsold"}</span>
+            <Link href={`/players/${l.id}`} className="leader-name"><Avatar name={l.name} image={images.get(l.id)} size="sm" />{l.name}</Link>
+            <span className="leader-owner">
+              {l.owner ? <span className="who"><span className="swatch" style={{ background: ownerColour(l.owner) }} aria-hidden />{l.owner}</span>
+                : <span className="muted">Unsold</span>}
+            </span>
             <span className="num">{pts(l.points)}</span>
           </li>
         ))}
@@ -164,8 +199,8 @@ export function Leaders({ leaders }: { leaders: Leader[] }) {
   );
 }
 
-export function SeasonPage({ view, results, leaders, years }:
-  { view: SeasonView; results: ResultCard[]; leaders: Leader[]; years: number[] }) {
+export function SeasonPage({ view, race, results, leaders, images, years }:
+  { view: SeasonView; race: PointsView; results: ResultCard[]; leaders: Leader[]; images: Map<string, string>; years: number[] }) {
   return (
     <>
       <SeasonHero view={view} />
@@ -173,8 +208,22 @@ export function SeasonPage({ view, results, leaders, years }:
       <div className="home">
         <StandingsBoard view={view} />
         <div className="stack">
+          {race.matches.length > 1 && (
+            <section className="panel" aria-labelledby="race-title">
+              <div className="section-head">
+                <h2 id="race-title">The race</h2>
+                <Expand title={`The race, ${view.year}`}>
+                  <RaceChart view={race} all big />
+                  <h3 className="sheet-sub">Place in the table after each match</h3>
+                  <RankChart view={race} />
+                  <p className="sheet-foot"><Link href={`/${view.year}/points`} className="more">Everything on the points page</Link></p>
+                </Expand>
+              </div>
+              <RaceChart view={race} all />
+            </section>
+          )}
           <Results cards={results} />
-          <Leaders leaders={leaders} />
+          <Leaders leaders={leaders} images={images} />
         </div>
       </div>
     </>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Role } from "@/lib/data";
 import type { IndexRow } from "@/lib/profile";
+import { TeamTag } from "@/components/TeamTag";
 
 const ROLES: { key: Role | ""; label: string }[] = [
   { key: "", label: "All" }, { key: "BAT", label: "Batters" }, { key: "WK", label: "Keepers" },
@@ -56,7 +57,7 @@ export function PlayerSearch({ rows, colours, latest }: { rows: IndexRow[]; colo
             {hits.slice(0, SHOW).map((r) => (
               <tr key={r.id}>
                 <th scope="row"><Link href={`/players/${r.id}`}>{r.name}</Link>{r.overseas && <span className="os" title="Overseas"> ✈</span>}</th>
-                <td>{r.team ? <span className={`team-tag team-${r.team.toLowerCase()}`}>{r.team}</span> : "–"}</td>
+                <td>{r.team ? <TeamTag team={r.team} /> : "–"}</td>
                 <td>{r.role ?? "–"}</td>
                 <td className="num">{r.latestYear ? <>{r.latestPoints.toLocaleString("en-IN")} <span className="muted small">{r.latestYear}</span></> : "–"}</td>
                 <td>{r.owner ? <span className="who"><span className="swatch" style={{ background: colours[r.owner] ?? "#93A0B8" }} aria-hidden />{r.owner}</span> : <span className="muted">–</span>}</td>

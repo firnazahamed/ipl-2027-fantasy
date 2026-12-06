@@ -15,7 +15,9 @@ works out owner points and refreshes the website. Each run is safe to repeat.
    `python3 scripts/load_draft.py 2027 --draft draft.csv --unsold unsold.csv --owners owners.csv --dry-run`,
    check the warnings, then run without `--dry-run`. `owners.csv` holds each owner's Google
    account email, which is how sign-in knows who is who.
-3. **Open the season**: in Supabase > SQL Editor, `update seasons set status = 'live' where year = 2027;`
+3. **Player photos**: `python3 scripts/load_player_images.py <ESPN series URL>` once ESPN lists the 2027 squads
+   (about 11 ScraperAPI requests). The job adds photos for anyone it meets later.
+4. **Open the season**: in Supabase > SQL Editor, `update seasons set status = 'live' where year = 2027;`
 
 ## Try it on your Mac
 

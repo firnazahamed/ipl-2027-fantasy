@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import type { PickPlayer } from "@/lib/owner";
 import { submitLineup, type Result } from "@/app/me/actions";
+import { TeamTag } from "@/components/TeamTag";
 
 type Rules = { xi_size: number; max_overseas: number; min_batters: number; min_bowlers: number; min_wicketkeepers: number };
 const ROLE: Record<string, string> = { BAT: "Bat", BOWL: "Bowl", AR: "AR", WK: "WK" };
@@ -53,7 +54,7 @@ export function LineupPicker({ year, week, squad, initialXi, initialC, initialVc
         <span className="pick-name">{p.name}{p.overseas && <span className="os" title="Overseas"> ✈</span>}</span>
       </label>
       <span className="pick-meta">
-        {p.team && <span className={`team-tag team-${p.team.toLowerCase()}`}>{p.team}</span>}
+        {p.team && <TeamTag team={p.team} />}
         <span className="pick-role">{p.role ? ROLE[p.role] : "?"}</span>
         {p.games != null && <span className={`games g${Math.min(p.games, 3)}`} title={`${p.games} game${p.games === 1 ? "" : "s"} this week`}>{p.games}g</span>}
         <span className="pick-pts" title="Points so far this season">{p.seasonPoints.toLocaleString("en-IN")}</span>

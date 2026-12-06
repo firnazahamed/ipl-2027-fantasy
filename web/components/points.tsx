@@ -4,10 +4,10 @@ import type { PointsView } from "@/lib/points";
 import { ownerColour, ownerStyle, pts } from "@/lib/format";
 import { BarRace } from "./BarRace";
 
-/** One-hue sequential shading (blue), stronger = more points. */
+/** One-hue sequential shading (outfield green), stronger = more points. */
 function heat(v: number, max: number): CSSProperties | undefined {
   if (v <= 0 || max <= 0) return undefined;
-  return { background: `rgba(56, 132, 255, ${(0.06 + 0.5 * (v / max)).toFixed(3)})` };
+  return { background: `rgba(27, 106, 67, ${(0.06 + 0.5 * (v / max)).toFixed(3)})` };
 }
 
 function niceStep(max: number, target = 5) {
@@ -32,8 +32,11 @@ export function OwnerPicker({ view, hash }: { view: PointsView; hash: string }) 
 }
 
 /** Cumulative points by match. Every owner drawn quietly; the chosen owner in colour. */
-export function RaceChart({ view }: { view: PointsView }) {
-  const W = 760, H = 340, L = 52, R = 92, T = 12, B = 30;
+/** Cumulative points by match. `all`: every owner in their colour (home page); otherwise the
+ *  focused owner (and rival) in colour over quiet grey lines. */
+export function RaceChart({ view, all = false, big = false }: { view: PointsView; all?: boolean; big?: boolean }) {
+  // The home page draws it in a narrow column, so it gets a smaller canvas and keeps its text readable.
+  const [W, H, L, R, T, B] = big ? [980, 460, 56, 120, 12, 30] : all ? [400, 280, 50, 92, 10, 26] : [760, 340, 52, 92, 12, 30];
   const n = view.matches.length;
   if (n < 2) return <p className="muted">The chart appears after the second match.</p>;
   const max = Math.max(...view.owners.map((o) => o.cumulative.at(-1) ?? 0), 1);
@@ -43,7 +46,10 @@ export function RaceChart({ view }: { view: PointsView }) {
   const y = (v: number) => T + (1 - v / top) * (H - T - B);
   const path = (s: number[]) => s.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
   const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
-  const xTicks = view.matches.map((m, i) => ({ m, i })).filter(({ i }) => i === 0 || (i + 1) % 10 === 0 || i === n - 1);
+  // Every 10th match (every 20th on the narrow home chart), never crowding the last one.
+  const every = all && !big ? 20 : 10;
+  const xTicks = view.matches.map((m, i) => ({ m, i }))
+    .filter(({ i }) => i === 0 || i === n - 1 || ((i + 1) % every === 0 && n - 1 - i >= every / 2));
 
   // End labels: spread so they don't collide (min 13px apart), keeping order.
   const ends = view.owners.map((o) => ({ owner: o.owner, v: o.cumulative.at(-1) ?? 0, y: y(o.cumulative.at(-1) ?? 0) }))
@@ -66,21 +72,31 @@ export function RaceChart({ view }: { view: PointsView }) {
           ))}
           {xTicks.map(({ m, i }) => <text key={m.id} x={x(i)} y={H - 10} textAnchor="middle">M{m.no}</text>)}
         </g>
-        {view.owners.filter((o) => o.owner !== view.focus && o.owner !== view.vs).map((o) => (
+        {all && [...view.owners].reverse().map((o) => (
+          <a key={o.owner} href={focusHref(view.year, o.owner)} aria-label={`${o.owner}'s points`}>
+            <path d={path(o.cumulative)} fill="none" stroke={ownerColour(o.owner)} strokeWidth={o.owner === view.focus ? 3 : 1.75}
+              strokeLinejoin="round" strokeLinecap="round" className="race-line" />
+            <path d={path(o.cumulative)} className="race-hit"><title>{`${o.owner}: ${pts(o.cumulative.at(-1) ?? 0)}`}</title></path>
+          </a>
+        ))}
+        {!all && view.owners.filter((o) => o.owner !== view.focus && o.owner !== view.vs).map((o) => (
           <a key={o.owner} href={focusHref(view.year, o.owner)} aria-label={`Highlight ${o.owner}`}>
             <path d={path(o.cumulative)} className="race-quiet" />
             <path d={path(o.cumulative)} className="race-hit"><title>{`${o.owner}: ${pts(o.cumulative.at(-1) ?? 0)}`}</title></path>
           </a>
         ))}
-        {view.vs && <path d={path(view.owners.find((o) => o.owner === view.vs)!.cumulative)} fill="none" stroke={ownerColour(view.vs)} strokeWidth={2.5} strokeLinejoin="round" />}
-        <path d={path(focus.cumulative)} fill="none" stroke={ownerColour(focus.owner)} strokeWidth={2.5} strokeLinejoin="round" />
+        {!all && view.vs && <path d={path(view.owners.find((o) => o.owner === view.vs)!.cumulative)} fill="none" stroke={ownerColour(view.vs)} strokeWidth={2.5} strokeLinejoin="round" />}
+        {!all && <path d={path(focus.cumulative)} fill="none" stroke={ownerColour(focus.owner)} strokeWidth={2.5} strokeLinejoin="round" />}
         {ends.map((e) => (
-          <text key={e.owner} x={W - R + 8} y={e.y + 4} className={e.owner === view.focus || e.owner === view.vs ? "end-label focus" : "end-label"}>
-            {e.owner} {pts(e.v)}
-          </text>
+          <g key={e.owner}>
+            {all && <circle cx={W - R + 10} cy={e.y} r={3.5} fill={ownerColour(e.owner)} />}
+            <text x={W - R + (all ? 18 : 8)} y={e.y + 4} className={e.owner === view.focus || e.owner === view.vs ? "end-label focus" : "end-label"}>
+              {e.owner} {pts(e.v)}
+            </text>
+          </g>
         ))}
       </svg>
-      <figcaption className="muted small">Tap a line or a name above to highlight an owner.</figcaption>
+      <figcaption className="muted small">{all ? "Tap a line to see that owner's points." : "Tap a line or a name above to highlight an owner."}</figcaption>
     </figure>
   );
 }
@@ -299,7 +315,7 @@ export function HeadToHead({ view }: { view: PointsView }) {
           <line x1={L} x2={W - R} y1={y(0)} y2={y(0)} className="axis-zero" />
           <text x={L - 8} y={y(lim) + 8} textAnchor="end" className="axis-note" fill={ownerColour(a.owner)}>{a.owner}</text>
           <text x={L - 8} y={y(-lim)} textAnchor="end" className="axis-note" fill={ownerColour(b.owner)}>{b.owner}</text>
-          <path d={gap.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("")} fill="none" stroke="var(--chalk)" strokeWidth={2} />
+          <path d={gap.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("")} fill="none" stroke="var(--ink)" strokeWidth={2} />
         </svg>
         <figcaption className="muted small">Above the line, {a.owner} is ahead; below it, {b.owner} is.</figcaption>
       </figure>

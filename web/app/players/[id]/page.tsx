@@ -19,5 +19,5 @@ export default async function PlayerRoute({ params }: Props) {
   const [players, bundles, sp, extras] = await Promise.all([getPlayers(), getAllBundles(), getAllSeasonPlayers(), getPlayerExtras(id)]);
   const name = players.get(id);
   if (!name) notFound();
-  return <ProfileBody p={playerProfile(id, name, bundles, sp, extras.history)} />;
+  return <ProfileBody p={playerProfile(id, name, bundles, sp, extras.history, extras.image)} />;
 }

@@ -15,7 +15,7 @@ draft loaders. Deployed in December 2026 (see Next steps).
 provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
 matches and puts every one in the same week as the 2026 history; `jobs/ingest.py --dry-run` reports idle.
 
-Supabase migrations: the user has run 001-006 (005, then 004 again, then 006). The league uses a draft, not an
+Supabase migrations: the user has run 001-006 (005, then 004 again, then 006); 007 (`players.image`) is new. The league uses a draft, not an
 auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py`. Say "draft", never "auction".
 
 ## Next steps, in order
@@ -28,7 +28,8 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
    other pushes skip the build. sic-2027.vercel.app redirects to it. Job: Cloud Run job `sic-ingest` + schedule `sic-ingest-schedule`
    (us-central1, project cricinfo-273202), schedule **paused** until the season. Run once by hand: worked,
    and the site refresh works. Google sign-in works on the live site.
-3. UI polish pass (the user saved this for the end).
+3. UI polish pass: done (light theme, December 2026). The signed-in pages (lineup picker, trade form, admin)
+   were styled but only checked in code, not on screen.
 4. Around February 2027: load fixtures and the draft (`jobs/README.md`, "Before the season").
 
 ## Layout
@@ -62,6 +63,11 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
   ESPN `objectId`s. Players not yet on ESPN get placeholder ids (`x-<name>`); the job swaps in the real id
   the first time they play.
 - **History** is stored as scored at the time (rules changed between seasons), never rescored.
+- **Player photos** are ESPN headshot paths in `players.image`, shown through ESPN's image server
+  (`photoUrl` in `web/lib/format.ts`); initials when missing. `scripts/load_player_images.py <series URL>`
+  fills a season from its squad pages (~11 ScraperAPI requests); the scoring job adds new players' photos.
+- **"Now" for squads and owners** is the week of the latest finished match (`settledWeek` in `web/lib/views.ts`),
+  never the latest week with any lineup: an open week's early lineups would hide everyone else's players.
 
 ## Running tests
 
@@ -84,5 +90,10 @@ Known differences the tests expect (don't "fix" them):
   `../../Summer-2026/ipl-2026-fantasy/credentials/`. Scripts read keys themselves.
 - Commit only when the user asks. Keep `data/` and secrets out of git.
 - Owner colours (`web/lib/format.ts`) always appear next to the owner's name; colour alone never carries
-  identity. Floodlit-night palette and type are set in `web/app/globals.css`.
+  identity. Look (December 2026 polish): "day game at the ground", light only. Tokens at the top of
+  `web/app/globals.css`: outfield green (`--field`) for actions and the current page, trophy gold only for
+  winning (leader's row, Champion badge, week wins, trophies on honours and owner pages): `--sun` fills,
+  `--sun-deep` lines and icons, `--sun-ink` text. Never gold buttons, tabs, links or headers; narrowed Archivo for headlines and numbers, Instrument Sans for text.
+  The home hero's mowing stripes are the one bold element; motion is the table's entrance plus feedback only,
+  and everything respects reduced motion. Keep text contrast at 4.5:1 or better.
 - Write for the user: plain, concrete, short. He reads results, not process.

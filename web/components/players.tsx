@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TeamTag } from "@/components/market";
-import { SLOT_LABEL, ownerColour, ownerStyle, pts } from "@/lib/format";
+import { Avatar } from "@/components/Avatar";
+import { SLOT_LABEL, ordinal, ownerColour, ownerStyle, pts } from "@/lib/format";
 import { ROLE_NAME } from "@/lib/market";
 import type { Profile, ProfileMatch, ProfileSeason } from "@/lib/profile";
 
@@ -35,7 +36,7 @@ function SeasonChart({ seasons }: { seasons: ProfileSeason[] }) {
             <g key={s.year}>
               <title>{`${s.year}: ${pts(s.points ?? 0)} points${s.owners.length ? `, ${s.owners.join(" & ")}` : ", unowned"}`}</title>
               <rect x={x} y={y(s.points ?? 0)} width={bw} height={Math.max(2, H - bottom - y(s.points ?? 0))} rx={4}
-                fill={owner ? ownerColour(owner) : "#4b5872"} />
+                fill={owner ? ownerColour(owner) : "#b4c0b5"} />
               <text x={x + bw / 2} y={y(s.points ?? 0) - 6} textAnchor="middle" className="bar-value">{pts(s.points ?? 0)}</text>
               <text x={x + bw / 2} y={H - bottom + 17} textAnchor="middle" className="bar-label">{s.year}</text>
               <text x={x + bw / 2} y={H - bottom + 33} textAnchor="middle" className="bar-sub">{s.owners.length ? s.owners.join(", ") : "–"}</text>
@@ -122,12 +123,26 @@ function MatchTable({ rows }: { rows: ProfileMatch[] }) {
   );
 }
 
+function RoleRank({ r }: { r: NonNullable<Profile["roleRank"]> }) {
+  const share = r.of > 1 ? (r.of - r.rank) / (r.of - 1) : 1;
+  const band = share >= 2 / 3 ? "rank-high" : share >= 1 / 3 ? "rank-mid" : "rank-low";
+  const role = ROLE_NAME[r.role].toLowerCase();
+  return (
+    <span className={`tag ${band}`} title={`By raw SIC points in ${r.year}, among ${role} who played`}>
+      {ordinal(r.rank)} of {r.of} {role} in {r.year}
+    </span>
+  );
+}
+
 export function ProfileBody({ p }: { p: Profile }) {
   const recent = p.seasons.filter((s) => s.source === "matches");
   return (
     <>
       <header className="page-head profile-head" style={p.currentOwner ? ownerStyle(p.currentOwner) : undefined}>
         <p className="crumb"><Link href="/players">Players</Link></p>
+        <div className="profile-top">
+        <Avatar name={p.name} image={p.image} size="lg" />
+        <div className="profile-title">
         <h1>{p.name}</h1>
         <p className="tags">
           {p.role && <span className="tag">{ROLE_NAME[p.role].replace(/s$/, "")}</span>}
@@ -135,7 +150,10 @@ export function ProfileBody({ p }: { p: Profile }) {
           {p.overseas != null && <span className="tag">{p.overseas ? "Overseas" : "Indian"}</span>}
           {p.price != null && <span className="tag">Price {p.price}</span>}
           {p.currentOwner && p.latestYear && <span className="tag owned">{p.latestYear}: <OwnerTag owner={p.currentOwner} /></span>}
+          {p.roleRank && <RoleRank r={p.roleRank} />}
         </p>
+        </div>
+        </div>
         <p className="hero-sub">
           {p.seasons.some((s) => s.points != null)
             ? `${pts(p.career.points)} SIC points across ${p.seasons.filter((s) => s.points != null).length} season${p.seasons.filter((s) => s.points != null).length === 1 ? "" : "s"}. `

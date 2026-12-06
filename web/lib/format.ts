@@ -1,4 +1,4 @@
-// Owner identity colours: the league's 2026 hues, stepped for the dark background.
+// Owner identity colours: the league's 2026 hues (swatches and chart lines on the light theme).
 // Eleven hues can't all be told apart by colour alone, so a colour is only ever
 // shown next to the owner's name, never as the only way to identify them.
 export const OWNER_COLOURS: Record<string, string> = {
@@ -19,3 +19,12 @@ export const SLOT_LABEL: Record<string, string> = { C: "Captain", VC: "Vice-capt
 
 /** Inline style that exposes an owner's colour to CSS as var(--owner). */
 export const ownerStyle = (o: string) => ({ "--owner": ownerColour(o) }) as import("react").CSSProperties;
+
+/** A player's ESPN headshot, square, at the given CSS width (served at 2x). */
+export const photoUrl = (path: string, w: 80 | 160 = 160) =>
+  `https://img1.hscicdn.com/image/upload/f_auto,t_ds_square_w_${w * 2},q_50${path}`;
+
+export function initials(name: string): string {
+  const parts = name.replace(/[^A-Za-z ]/g, " ").split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : parts[0]?.[1] ?? "")).toUpperCase();
+}

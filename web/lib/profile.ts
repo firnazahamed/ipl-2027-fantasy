@@ -1,5 +1,6 @@
 // Player profile and the player search list. Pure shaping: rows in, views out.
 import type { BatLine, BowlLine, Lineup, PlayerSeason, Role, SeasonBundle, SeasonPlayer, Slot } from "./data";
+import { settledWeek } from "./views";
 
 /** IPL team on each side of a match, worked out from the players' season teams. */
 export function matchTeams(b: SeasonBundle, sp: SeasonPlayer[]): Map<string, [string | null, string | null]> {
@@ -42,11 +43,14 @@ export type Profile = {
   seasons: ProfileSeason[];          // newest first, 2019 onwards
   career: { points: number; seasonsOwned: number; owners: string[] };
   best: (ProfileMatch & { year: number }) | null;
+  image: string | null;              // ESPN image path, if we have one
+  roleRank: { year: number; role: Role; rank: number; of: number } | null; // raw points among that role, latest season played
 };
 
 const balls = (o: string) => { const [a, b = "0"] = String(o).split("."); return Number(a) * 6 + Number(b); };
 
-export function playerProfile(id: string, name: string, bundles: SeasonBundle[], sp: SeasonPlayer[], history: PlayerSeason[]): Profile {
+export function playerProfile(id: string, name: string, bundles: SeasonBundle[], sp: SeasonPlayer[], history: PlayerSeason[],
+  image: string | null = null): Profile {
   const mine = sp.filter((p) => p.player_id === id).sort((a, c) => c.season - a.season);
   const seasons = new Map<number, ProfileSeason>();
   const empty = (year: number, source: ProfileSeason["source"]): ProfileSeason => {
@@ -111,7 +115,7 @@ export function playerProfile(id: string, name: string, bundles: SeasonBundle[],
   const list = [...seasons.values()].sort((a, c) => c.year - a.year);
   const latest = list[0];
   const latestBundle = bundles.find((b) => b.season.year === latest?.year);
-  const lastWeek = latestBundle ? Math.max(0, ...latestBundle.lineups.map((l) => l.week_no)) : 0;
+  const lastWeek = latestBundle ? settledWeek(latestBundle) : 0;
   const currentOwner = latestBundle?.lineups.find((l) => l.player_id === id && l.week_no === lastWeek)?.owner ?? null;
   const allRows = list.flatMap((s) => s.rows.map((r) => ({ ...r, year: s.year })));
   const top = mine[0];
@@ -124,6 +128,8 @@ export function playerProfile(id: string, name: string, bundles: SeasonBundle[],
       owners: [...new Set(list.flatMap((s) => s.owners))],
     },
     best: allRows.sort((a, c) => c.total - a.total)[0] ?? null,
+    image,
+    roleRank: roleRank(id, list, bundles, sp),
   };
 }
 
@@ -174,4 +180,18 @@ export function playerIndex(players: Map<string, string>, bundles: SeasonBundle[
   return [...rows.values()].map(({ years, ...r }) => ({ ...r, seasons: years.size }))
     .filter((r) => players.has(r.id))
     .sort((a, c) => (c.latestYear ?? 0) - (a.latestYear ?? 0) || c.latestPoints - a.latestPoints || c.career - a.career);
+}
+
+/** Where the player's raw points put him among players of the same role who played that season. */
+function roleRank(id: string, list: ProfileSeason[], bundles: SeasonBundle[], sp: SeasonPlayer[]): Profile["roleRank"] {
+  const season = list.find((s) => s.source === "matches" && s.matches > 0);
+  const b = season && bundles.find((x) => x.season.year === season.year);
+  const role = season && sp.find((p) => p.season === season.year && p.player_id === id)?.role;
+  if (!season || !b || !role) return null;
+  const sameRole = new Set(sp.filter((p) => p.season === season.year && p.role === role).map((p) => p.player_id));
+  const totals = new Map<string, number>();
+  for (const p of b.playerPoints) if (sameRole.has(p.player_id)) totals.set(p.player_id, (totals.get(p.player_id) ?? 0) + p.total);
+  const mine = totals.get(id);
+  if (mine == null) return null;
+  return { year: season.year, role, rank: 1 + [...totals.values()].filter((t) => t > mine).length, of: totals.size };
 }

@@ -54,6 +54,28 @@ def _fielder_kind(short: str) -> str:
     return "catch"
 
 
+def player_images(page: dict) -> dict[str, str]:
+    """Every player on an ESPN page (scorecard or squad) with a photo: id -> image path.
+    Prefers the square headshot. Only player objects count (they carry playing roles or
+    batting styles), not teams or grounds, which also have objectIds and images."""
+    out: dict[str, str] = {}
+
+    def walk(o) -> None:
+        if isinstance(o, dict):
+            if "objectId" in o and "longName" in o and ("playingRoles" in o or "battingStyles" in o):
+                img = o.get("headshotImageUrl") or o.get("imageUrl")
+                if isinstance(img, str) and img.startswith("/"):
+                    out[str(o["objectId"])] = img
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(page)
+    return out
+
+
 def match_state(page: dict) -> str:
     """ESPN's match state, e.g. 'POST' once a match has finished."""
     return _get(page, "props", "appPageProps", "data", "match", "state")

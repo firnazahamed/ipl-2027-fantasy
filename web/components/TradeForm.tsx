@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { proposeTrade, type Result } from "@/app/me/actions";
+import { TeamTag } from "@/components/TeamTag";
 
 type Opt = { id: string; name: string; team: string | null; role: string | null; overseas: boolean; points: number; price?: number | null };
 
@@ -61,7 +62,7 @@ export function TradeForm({ year, weeks, mine, pool, others }:
                 <tr key={p.id} className={p.id === inn ? "picked" : undefined} onClick={() => setIn(p.id)}>
                   <td><input type="radio" name="in" checked={p.id === inn} onChange={() => setIn(p.id)} aria-label={p.name} /></td>
                   <th scope="row">{p.name}{p.overseas && <span className="os"> ✈</span>}</th>
-                  <td>{p.team ? <span className={`team-tag team-${p.team.toLowerCase()}`}>{p.team}</span> : "–"}</td>
+                  <td>{p.team ? <TeamTag team={p.team} /> : "–"}</td>
                   <td>{p.role ?? "–"}</td>
                   <td className="num">{p.points.toLocaleString("en-IN")}</td>
                 </tr>

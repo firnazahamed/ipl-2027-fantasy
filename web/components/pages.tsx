@@ -5,6 +5,8 @@ import type { MatchPlayer, MatchView, OwnerSeason, Record_, SquadView, TitleRow 
 import { matchList } from "@/lib/views";
 import { ordinal, ownerColour, ownerStyle, pts, SLOT_LABEL } from "@/lib/format";
 import { Owner } from "./Shell";
+import { Trophy } from "./Trophy";
+import { TeamTag } from "@/components/TeamTag";
 
 const SlotTag = ({ slot }: { slot: string | null }) =>
   slot && slot !== "XI" ? <span className={`slot slot-${slot}`} title={SLOT_LABEL[slot]}>{slot}</span> : null;
@@ -222,6 +224,11 @@ export function OwnerBody({ owner, seasons, honours }: { owner: string; seasons:
           {titles.length ? `${titles.length} title${titles.length > 1 ? "s" : ""} (${titles.map((t) => `${t.competition === "WC" ? "WC " : ""}${t.season}`).join(", ")}). ` : "No titles yet. "}
           {podiums.length} IPL podium{podiums.length === 1 ? "" : "s"} since 2018.
         </p>
+        {titles.length > 0 && (
+          <ul className="title-shelf" aria-label="Titles">
+            {titles.map((t) => <li key={`${t.competition}${t.season}`} className="title-chip"><Trophy />{t.competition === "WC" ? `World Cup ${t.season}` : t.season}</li>)}
+          </ul>
+        )}
       </header>
       <section className="panel" aria-labelledby="o-seasons">
         <h2 id="o-seasons">Seasons in the app</h2>
@@ -232,7 +239,7 @@ export function OwnerBody({ owner, seasons, honours }: { owner: string; seasons:
               <tr key={s.year}>
                 <th scope="row"><Link href={`/${s.year}`}>{s.year}</Link></th>
                 <td>{s.team}</td>
-                <td>{ordinal(s.rank)} of {s.of}</td>
+                <td>{s.rank === 1 && s.complete ? <span className="champ">Champion <Trophy /></span> : `${ordinal(s.rank)} of ${s.of}`}</td>
                 <td className="num strong">{pts(s.points)}</td>
               </tr>
             ))}
@@ -295,7 +302,7 @@ function SquadRow({ p, team }: { p: SquadView["owners"][number]["players"][numbe
   return (
     <li>
       <Link href={`/players/${p.id}`}>{p.name}</Link>
-      {team && <span className={`team-tag team-${team.toLowerCase()}`}>{team}</span>}
+      {team && <TeamTag team={team} />}
       <SlotTag slot={p.slot === "SUB" || p.slot === "BENCH" ? null : p.slot} />
       <span className="num">{p.played ? pts(p.points) : <span className="muted" title="Did not play this week">–</span>}</span>
     </li>
@@ -404,7 +411,11 @@ export function HonoursBody({ honours, titles, records, past = [], years = [] }:
                 return (
                   <tr key={`${season}${comp}`} className={comp === "WC" ? "wc" : undefined}>
                     <th scope="row">{comp === "WC" ? `${season} World Cup` : season}</th>
-                    {[1, 2, 3].map((n) => <td key={n}>{p(n) && <Owner owner={p(n)!} />}</td>)}
+                    {[1, 2, 3].map((n) => (
+                      <td key={n} className={n === 1 && p(n) ? "podium-1" : undefined}>
+                        {p(n) && (n === 1 ? <span className="champ"><Owner owner={p(n)!} /><Trophy /></span> : <Owner owner={p(n)!} />)}
+                      </td>
+                    ))}
                   </tr>
                 );
               })}
@@ -477,7 +488,7 @@ function PastSeason({ year, rows }: { year: number; rows: PastStanding[] }) {
         <svg viewBox={`0 0 ${W} ${H}`} className="past-race" role="img" aria-label={`${year} race: ${winner} won with ${pts(sorted[0].points)}`}>
           {sorted.slice().reverse().map((r) => (
             <path key={r.owner} d={r.cumulative.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("")}
-              fill="none" stroke={r.rank <= 3 ? ownerColour(r.owner) : "#4b5872"} strokeWidth={r.rank === 1 ? 2.5 : 1.5}>
+              fill="none" stroke={r.rank <= 3 ? ownerColour(r.owner) : "#b4c0b5"} strokeWidth={r.rank === 1 ? 2.5 : 1.5}>
               <title>{`${r.owner}: ${pts(r.points)}`}</title>
             </path>
           ))}
@@ -486,9 +497,11 @@ function PastSeason({ year, rows }: { year: number; rows: PastStanding[] }) {
       <table className="table compact">
         <tbody>
           {sorted.map((r) => (
-            <tr key={r.owner}>
+            <tr key={r.owner} className={r.rank === 1 ? "past-winner" : undefined}>
               <td className="muted num">{r.rank}</td>
-              <th scope="row"><Owner owner={r.owner} team={r.team_name ?? undefined} /></th>
+              <th scope="row">{r.rank === 1
+                ? <span className="champ"><Owner owner={r.owner} team={r.team_name ?? undefined} /><Trophy /></span>
+                : <Owner owner={r.owner} team={r.team_name ?? undefined} />}</th>
               <td className="num strong">{pts(r.points)}</td>
             </tr>
           ))}

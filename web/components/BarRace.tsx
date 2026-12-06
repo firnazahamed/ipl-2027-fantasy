@@ -28,7 +28,7 @@ export function BarRace({ series, labels }: { series: Series[]; labels: string[]
   return (
     <figure className="chart bar-race">
       <div className="race-controls">
-        <button type="button" className="play" onClick={() => { if (i >= n - 1) setI(0); setPlaying((p) => !p); }}
+        <button type="button" className="play primary" onClick={() => { if (i >= n - 1) setI(0); setPlaying((p) => !p); }}
           aria-label={playing ? "Pause" : "Play the season"}>{playing ? "Pause" : i >= n - 1 ? "Replay" : "Play"}</button>
         <label className="race-slider">
           <span className="sr-only">Match</span>
