@@ -929,3 +929,20 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .admin-pool tr.editing td { background: var(--surface-2); }
 .admin-edit { display: grid; gap: 8px; }
 @media (max-width: 560px) { .wide-field { grid-column: auto; } }
+
+/* Lineup picker: reorder the XI by its handle (captain and vice-captain stay on top). */
+.picks.xi .pick { grid-template-columns: 28px minmax(0, 1fr) auto auto; }
+.pick-handle {
+  display: inline-grid; place-items: center; width: 28px; height: 36px; padding: 0; border: 0; background: none; box-shadow: none;
+  color: var(--quiet); cursor: grab; touch-action: none; border-radius: 6px;
+}
+.pick-handle:hover:not(:disabled) { color: var(--ink-2); background: var(--surface-3); }
+.pick-handle:active:not(:disabled) { cursor: grabbing; transform: none; }
+.pick-handle svg { fill: currentColor; }
+.pick-handle.pinned { cursor: default; }
+.pick.dragging { background: var(--surface); box-shadow: 0 8px 22px -10px rgb(20 40 30 / .45); position: relative; z-index: 1; }
+.pick.dragging .pick-handle { color: var(--field); cursor: grabbing; }
+@media (max-width: 860px) {
+  .picks.xi .pick { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .picks.xi .pick-roles { grid-column: 2 / -1; padding-left: 28px; }
+}

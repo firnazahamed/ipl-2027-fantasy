@@ -48,7 +48,7 @@ export function LineupPicker({ year, week, squad, initialXi, initialC, initialVc
         { transform: "none", boxShadow: "none" }], { duration: mine ? 420 : 300, easing: "cubic-bezier(.2,.8,.2,1)" });
       if (mine) el.animate([{ backgroundColor: "var(--field-wash)" }, { backgroundColor: "transparent" }], { duration: 900, delay: 300 });
     }
-  }, [xi]);
+  }, [xi, c, vc]);
   useEffect(() => {
     if (!result?.ok) return;
     setSavedFlash(true);
@@ -78,15 +78,57 @@ export function LineupPicker({ year, week, squad, initialXi, initialC, initialVc
       if (vc === id) setVc(null);
     } else if (xi.length < rules.xi_size) setXi([...xi, id]);
   };
-  const makeC = (id: string) => { setResult(null); setTouched(true); setPopped(`${id}:C`); setC(id); if (vc === id) setVc(null); };
-  const makeVc = (id: string) => { setResult(null); setTouched(true); setPopped(`${id}:VC`); setVc(id); if (c === id) setC(null); };
-  const save = () => start(async () => {
-    const rest = squad.map((p) => p.id).filter((id) => xi.includes(id) && id !== c && id !== vc);
-    setResult(await submitLineup(year, week, [c!, vc!, ...rest], owner));
-  });
+  const makeC = (id: string) => { setResult(null); setTouched(true); setPopped(`${id}:C`); snapshot(id); setC(id); if (vc === id) setVc(null); };
+  const makeVc = (id: string) => { setResult(null); setTouched(true); setPopped(`${id}:VC`); snapshot(id); setVc(id); if (c === id) setC(null); };
+  // The XI in its saved order: captain, vice-captain, then everyone else in the order the owner arranges.
+  const rest = xi.filter((id) => id !== c && id !== vc);
+  const ordered = [c, vc, ...rest].filter((id): id is string => !!id && byId.has(id));
+  const save = () => start(async () => setResult(await submitLineup(year, week, [c!, vc!, ...rest], owner)));
 
-  const row = (p: PickPlayer, inXi: boolean) => (
-    <li key={p.id} data-id={p.id} className={inXi ? "pick on" : "pick"}>
+  // Reordering: drag the handle (mouse or touch), or focus it and use the arrow keys.
+  const [dragging, setDragging] = useState<string | null>(null);
+  const moveTo = (id: string, to: number, animate = true) => {
+    const from = rest.indexOf(id);
+    to = Math.max(0, Math.min(rest.length - 1, to));
+    if (from < 0 || from === to) return;
+    const next = rest.filter((x) => x !== id);
+    next.splice(to, 0, id);
+    setResult(null); setTouched(true);
+    if (animate) snapshot(id);
+    setXi([...xi.filter((x) => x === c || x === vc), ...next]);
+  };
+  const onHandleDown = (e: React.PointerEvent<HTMLButtonElement>, id: string) => {
+    if (!open || e.button > 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(id);
+  };
+  const onHandleMove = (e: React.PointerEvent<HTMLButtonElement>, id: string) => {
+    if (dragging !== id || !listRef.current) return;
+    // Its new place: how many of the other rows have their middle above the pointer.
+    const others = [...listRef.current.querySelectorAll<HTMLElement>("li[data-movable]")].filter((el) => el.dataset.id !== id);
+    const to = others.filter((el) => { const b = el.getBoundingClientRect(); return e.clientY > b.top + b.height / 2; }).length;
+    moveTo(id, to, false);
+  };
+  const onHandleKey = (e: React.KeyboardEvent<HTMLButtonElement>, id: string) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    moveTo(id, rest.indexOf(id) + (e.key === "ArrowUp" ? -1 : 1));
+  };
+
+  const row = (p: PickPlayer, inXi: boolean) => {
+    const movable = inXi && p.id !== c && p.id !== vc;
+    return (
+    <li key={p.id} data-id={p.id} data-movable={movable || undefined}
+      className={[inXi ? "pick on" : "pick", dragging === p.id ? "dragging" : ""].join(" ").trim()}>
+      {inXi && (movable
+        ? <button type="button" className="pick-handle" disabled={!open} aria-label={`Move ${p.name}: drag, or use the up and down arrow keys`}
+            title="Drag to reorder" onPointerDown={(e) => onHandleDown(e, p.id)} onPointerMove={(e) => onHandleMove(e, p.id)}
+            onPointerUp={() => setDragging(null)} onPointerCancel={() => setDragging(null)} onKeyDown={(e) => onHandleKey(e, p.id)}>
+            <svg viewBox="0 0 10 16" width="10" height="16" aria-hidden><circle cx="3" cy="3" r="1.4" /><circle cx="7" cy="3" r="1.4" />
+              <circle cx="3" cy="8" r="1.4" /><circle cx="7" cy="8" r="1.4" /><circle cx="3" cy="13" r="1.4" /><circle cx="7" cy="13" r="1.4" /></svg>
+          </button>
+        : <span className="pick-handle pinned" title="Captain and vice-captain stay at the top" aria-hidden />)}
       <label className="pick-main">
         <input type="checkbox" checked={inXi} disabled={!open || (!inXi && xi.length >= rules.xi_size)} onChange={() => toggle(p.id)} />
         <span className="pick-name">{p.name}{p.overseas && <span className="os" title="Overseas"> ✈</span>}</span>
@@ -106,14 +148,15 @@ export function LineupPicker({ year, week, squad, initialXi, initialC, initialVc
         </span>
       )}
     </li>
-  );
+    );
+  };
 
   return (
     <div className={touched ? "picker touched" : "picker"}>
       <div className="picker-lists" ref={listRef}>
         <section className="panel" aria-labelledby="pk-xi">
-          <div className="section-head"><h2 id="pk-xi">Playing XI</h2><p className="muted">Tick 11, then pick a captain (1.5×) and vice-captain (1.2×)</p></div>
-          {chosen.length ? <ul className="picks">{squad.filter((p) => xi.includes(p.id)).map((p) => row(p, true))}</ul>
+          <div className="section-head"><h2 id="pk-xi">Playing XI</h2><p className="muted">Tick 11, pick a captain (1.5×) and vice-captain (1.2×), then drag to set the order</p></div>
+          {chosen.length ? <ul className="picks xi">{ordered.map((id) => row(byId.get(id)!, true))}</ul>
             : <p className="muted">Nobody picked yet. Tick players from the bench below.</p>}
         </section>
         <section className="panel" aria-labelledby="pk-bench">
