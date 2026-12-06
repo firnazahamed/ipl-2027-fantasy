@@ -25,9 +25,11 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
 1. Practice season: built (`scripts/practice_season.py`, season 2099, `--reset` / `--delete`). Week 1 replays
    2026 week 1 (bench subs and owner totals match 2026 exactly); weeks 2-3 open. The user is trying lineup,
    trade, approval and undo-sub on the real site. Delete it before loading the real 2027 season.
-2. Deployed (December 2026). Site: https://summer-is-coming-2027.vercel.app (Vercel project
-   `summer-is-coming-2027`, root directory `web`). Every push to `main` that changes `web/` redeploys it;
-   other pushes skip the build. sic-2027.vercel.app redirects to it. Job: Cloud Run job `sic-ingest` + schedule `sic-ingest-schedule`
+2. Deployed (December 2026). Site: https://summer-is-coming.vercel.app (no year: the same site every
+   season, opening on the newest; Vercel project `summer-is-coming-2027`, root directory `web`). Every push to
+   `main` that changes `web/` redeploys it; other pushes skip the build. summer-is-coming-2027.vercel.app and
+   sic-2027.vercel.app redirect to it. Supabase Auth has the new address as its Site URL and redirect URL, and
+   the job's `SITE_URL` points at it. Job: Cloud Run job `sic-ingest` + schedule `sic-ingest-schedule`
    (us-central1, project cricinfo-273202), schedule **paused** until the season. Run once by hand: worked,
    and the site refresh works. Google sign-in works on the live site.
 3. UI polish pass: done (light theme, December 2026). The signed-in pages (lineup picker, trade form, admin)

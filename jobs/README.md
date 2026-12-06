@@ -38,7 +38,7 @@ printf %s "$SCRAPER_API_KEY"     | gcloud secrets create sic-scraper-key --data-
 printf %s "$REVALIDATE_SECRET"   | gcloud secrets create sic-revalidate --data-file=-
 
 gcloud run jobs deploy sic-ingest --source . --region $REGION --max-retries 1 --task-timeout 600 \
-  --set-env-vars SUPABASE_URL=https://gkmhshotikgfwpcezqzg.supabase.co,SITE_URL=https://summer-is-coming-2027.vercel.app \
+  --set-env-vars SUPABASE_URL=https://gkmhshotikgfwpcezqzg.supabase.co,SITE_URL=https://summer-is-coming.vercel.app \
   --set-secrets SUPABASE_SECRET_KEY=sic-supabase-secret:latest,SCRAPER_API_KEY=sic-scraper-key:latest,REVALIDATE_SECRET=sic-revalidate:latest
 
 # Every 20 minutes from 13:00 to 21:40 UTC (6:30 pm to 3:10 am in India): after afternoon and evening games.
