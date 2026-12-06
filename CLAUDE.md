@@ -15,9 +15,9 @@ draft loaders. Deployed in December 2026 (see Next steps).
 provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
 matches and puts every one in the same week as the 2026 history; `jobs/ingest.py --dry-run` reports idle.
 
-Supabase migrations: the user has run 001-008 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`).
-**009 is written but not run yet** (`propose_new_player`, `matches.result/venue/score1/score2`); after it, run
-`scripts/backfill_match_info.py` (dry run checked: fills teams, dates, venues, scores and results for 2019-2026). The league uses a draft, not an
+Supabase migrations: the user has run 001-009 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`;
+009 `propose_new_player` and `matches.result/venue/score1/score2`, filled for 2019-2026 by `scripts/backfill_match_info.py`;
+only 2025 match 58, the abandoned game ESPN's fixtures page no longer lists, has no result line). The league uses a draft, not an
 auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py`. Say "draft", never "auction".
 
 ## Next steps, in order
