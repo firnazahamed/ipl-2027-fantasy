@@ -207,7 +207,7 @@ export function SquadsBody({ year, view, weeks, teams = new Map(), subs, mode = 
             const subs = o.players.filter((p) => p.slot === "SUB");
             const bench = o.players.filter((p) => p.slot === "BENCH" && !subs.some((s) => s.id === p.id));
             return (
-              <section key={o.owner} className="panel squad" style={ownerStyle(o.owner)}>
+              <section key={o.owner} className="panel squad" data-owner={o.owner} style={ownerStyle(o.owner)}>
                 <div className="squad-head">
                   <Owner owner={o.owner} team={o.team} />
                   <span className="num big">{pts(o.weekPoints)}</span>
@@ -251,7 +251,7 @@ function CompareGrid({ view, teams }: { view: SquadView; teams: Map<string, stri
       <div className="scroll">
         <table className="table compare">
           <thead><tr><th scope="col" className="sticky"><span className="sr-only">Slot</span></th>
-            {owners.map((o) => <th key={o.owner} scope="col" style={ownerStyle(o.owner)}><span className="who"><span className="swatch" style={{ background: "var(--owner)" }} aria-hidden />{o.owner}</span>
+            {owners.map((o) => <th key={o.owner} scope="col" data-owner={o.owner} style={ownerStyle(o.owner)}><span className="who"><span className="swatch" style={{ background: "var(--owner)" }} aria-hidden />{o.owner}</span>
               <span className="muted small"> {pts(o.weekPoints)}</span></th>)}
           </tr></thead>
           {sections.map((sec) => {

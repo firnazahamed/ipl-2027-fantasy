@@ -54,3 +54,32 @@ export async function restoreSub(year: number, week: number, owner: string, play
   return attempt(() => rpc("restore_sub", { p_season: year, p_week: week, p_owner: owner, p_player: player }),
     "Substitution allowed again. The scoring job decides it on its next run.");
 }
+
+// ── Admin only: the unsold pool, player details, points corrections ──────────
+
+export type NewPlayer = { name: string; team: string; role: string; overseas: boolean; price: string };
+const price = (p: string) => (p.trim() === "" ? null : Number(p));
+
+export async function addPoolPlayer(year: number, p: NewPlayer): Promise<Result> {
+  return attempt(() => rpc("admin_add_player", { p_season: year, p_name: p.name, p_team: p.team || null, p_role: p.role,
+    p_overseas: p.overseas, p_price: price(p.price) }), `${p.name.trim()} is in the unsold pool.`);
+}
+
+export async function setPool(year: number, player: string, inPool: boolean): Promise<Result> {
+  return attempt(() => rpc("admin_set_pool", { p_season: year, p_player: player, p_in: inPool }),
+    inPool ? "Back in the pool." : "Taken out of the pool.");
+}
+
+export async function updatePlayer(year: number, player: string, p: Omit<NewPlayer, "name">): Promise<Result> {
+  return attempt(() => rpc("admin_update_player", { p_season: year, p_player: player, p_team: p.team || null, p_role: p.role,
+    p_overseas: p.overseas, p_price: price(p.price) }), "Saved.");
+}
+
+export async function adjustPoints(year: number, owner: string, delta: number, reason: string): Promise<Result> {
+  return attempt(() => rpc("admin_adjust", { p_season: year, p_owner: owner, p_delta: delta, p_reason: reason }),
+    `${delta > 0 ? "+" : ""}${delta} for ${owner} added. The table shows it now.`);
+}
+
+export async function removeAdjustment(id: number): Promise<Result> {
+  return attempt(() => rpc("admin_remove_adjustment", { p_id: id }), "Removed.");
+}

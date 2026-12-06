@@ -3,9 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionButton } from "@/components/ActionButton";
 import { AdminTrade } from "@/components/AdminTrade";
+import { AdminAdjust, AdminPool, AdminViewSwitch, type AdjustmentRow } from "@/components/AdminTools";
 import { me, rpc } from "@/lib/auth";
-import type { Lineup } from "@/lib/data";
-import { liveSeason, tradesFor, weekStates } from "@/lib/owner";
+import type { Lineup, SeasonOwner } from "@/lib/data";
+import { liveSeason, tradeOptions, tradesFor, weekStates } from "@/lib/owner";
 import { select } from "@/lib/rest";
 import { restoreSub, undoSub } from "../me/actions";
 
@@ -19,7 +20,7 @@ export default async function Admin() {
   if (!who?.admin) redirect("/me");
   const season = await liveSeason();
   if (!season) return <><header className="page-head"><h1>Admin</h1><p className="hero-sub">No season is open.</p></header></>;
-  const [weeks, pending, recent, lineups, overrides, owners, players] = await Promise.all([
+  const [weeks, pending, recent, lineups, overrides, owners, players, seasonOwners, adjustments] = await Promise.all([
     weekStates(season.year),
     tradesFor(season.year, { status: "proposed" }),
     tradesFor(season.year),
@@ -27,17 +28,23 @@ export default async function Admin() {
     select<Override>("sub_overrides", { eq: { season: season.year }, fresh: true }),
     rpc<{ handle: string; email: string | null; signed_in: boolean }[]>("owner_accounts", {}),
     select<{ id: string; name: string }>("players", { select: "id,name" }),
+    select<SeasonOwner>("season_owners", { eq: { season: season.year }, fresh: true }),
+    select<AdjustmentRow>("point_adjustments", { select: "id,owner,delta,reason,created_at", eq: { season: season.year }, order: ["created_at.desc"], fresh: true }),
   ]);
   const names = new Map(players.map((p) => [p.id, p.name]));
   const open = weeks.filter((w) => w.open).map((w) => ({ week: w.week, label: w.label }));
   const locked = weeks.filter((w) => !w.open).map((w) => w.week);
   const subWeeks = locked.slice(-2);
   const subs = lineups.filter((l) => l.slot === "SUB" && subWeeks.includes(l.week_no));
+  // The pool as it stands for the next open week (or the last week, once all have locked).
+  const poolWeek = open[0]?.week ?? weeks.at(-1)?.week ?? 1;
+  const market = await tradeOptions(season.year, poolWeek);
 
   return (
     <>
       <header className="page-head"><p className="crumb"><Link href="/me">My team</Link></p><h1>Admin</h1>
-        <p className="hero-sub">Trades waiting for you, bench subs to check, and who has signed in.</p></header>
+        <p className="hero-sub">{season.year}: trades waiting for you, bench subs, the unsold pool, points corrections, and who has signed in.</p>
+        <AdminViewSwitch /></header>
       <div className="stack">
         <section className="panel" aria-labelledby="ad-trades">
           <div className="section-head"><h2 id="ad-trades">Trades waiting</h2><p className="muted">{pending.length || "None"}</p></div>
@@ -69,6 +76,14 @@ export default async function Admin() {
               </li>
             ))}
           </ul>
+        </section>
+        <section className="panel" aria-labelledby="ad-pool">
+          <div className="section-head"><h2 id="ad-pool">Unsold pool</h2><p className="muted">Owners can trade for anyone in it</p></div>
+          <AdminPool year={season.year} pool={market.pool} others={market.others} />
+        </section>
+        <section className="panel" aria-labelledby="ad-adjust">
+          <div className="section-head"><h2 id="ad-adjust">Points corrections</h2><p className="muted">Penalties or fixes, added to an owner&apos;s total</p></div>
+          <AdminAdjust year={season.year} owners={seasonOwners.map((o) => o.owner).sort()} rows={adjustments} />
         </section>
         <section className="panel" aria-labelledby="ad-owners">
           <div className="section-head"><h2 id="ad-owners">Owners</h2><p className="muted">Pick a lineup for someone, or check who has signed in</p></div>

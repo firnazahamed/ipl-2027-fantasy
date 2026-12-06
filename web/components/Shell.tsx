@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ownerColour } from "@/lib/format";
 import { MainNav } from "./MainNav";
+import { DeadlineBanner } from "./Viewer";
 
 export function Shell({ years, market, children }: { years: number[]; market: { all: number[]; priced: number[] }; children: ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export function Shell({ years, market, children }: { years: number[]; market: { 
         </div>
       </header>
       <div className="shell">
+        <DeadlineBanner />
         <main>{children}</main>
         <footer className="footer">
           <span className="footer-label">Seasons</span>

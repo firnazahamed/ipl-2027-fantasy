@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useViewer } from "./Viewer";
 
 // Each link is current for its own page and the same page in any season (/2026/points).
 // `season`: the link stays in the season being viewed (/2024/... -> /2024/matches): "all" for pages every
@@ -23,8 +24,12 @@ export function MainNav({ years, market }: { years: number[]; market: { all: num
   const path = usePathname() ?? "/";
   const y = Number(path.match(/^\/(\d{4})(?:\/|$)/)?.[1]);
   const has = { all: years, market: market.all, priced: market.priced };
-  const href = (l: (typeof LINKS)[number]) =>
-    l.season && has[l.season].includes(y) ? (l.href === "/" ? `/${y}` : `/${y}${l.href}`) : l.href;
+  const viewer = useViewer();
+  const href = (l: (typeof LINKS)[number]) => {
+    const h = l.season && has[l.season].includes(y) ? (l.href === "/" ? `/${y}` : `/${y}${l.href}`) : l.href;
+    // Signed-in owners land on the points page with their own line picked out.
+    return l.href === "/points" && viewer?.mode === "owner" ? `${h}?owner=${encodeURIComponent(viewer.handle)}` : h;
+  };
   const me = /^\/(me|admin)/.test(path);
   return (
     <>

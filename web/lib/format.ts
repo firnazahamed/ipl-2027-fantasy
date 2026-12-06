@@ -2,8 +2,8 @@
 // Eleven hues can't all be told apart by colour alone, so a colour is only ever
 // shown next to the owner's name, never as the only way to identify them.
 export const OWNER_COLOURS: Record<string, string> = {
-  Mabbu: "#EF4444", Siddhu: "#EA580C", Bhar: "#CA8A04", Srini: "#16A34A", Saju: "#0D9488",
-  Abhi: "#0EA5E9", Jilla: "#3B82F6", Ash: "#8B5CF6", Firi: "#D946EF", Shar: "#EC4899", Vaithy: "#65A30D",
+  Mabbu: "#EF4444", Siddhu: "#EA580C", Bhar: "#D946EF", Srini: "#16A34A", Saju: "#0D9488",
+  Abhi: "#0EA5E9", Jilla: "#3B82F6", Ash: "#8B5CF6", Firi: "#EAB308", Shar: "#EC4899", Vaithy: "#65A30D",
 };
 export const ownerColour = (o: string) => OWNER_COLOURS[o] ?? "#93A0B8";
 

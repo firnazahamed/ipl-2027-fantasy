@@ -75,7 +75,7 @@ export function RaceChart({ view, all = false, big = false }: { view: PointsView
         {all && [...view.owners].reverse().map((o) => (
           <a key={o.owner} href={focusHref(view.year, o.owner)} aria-label={`${o.owner}'s points`}>
             <path d={path(o.cumulative)} fill="none" stroke={ownerColour(o.owner)} strokeWidth={o.owner === view.focus ? 3 : 1.75}
-              strokeLinejoin="round" strokeLinecap="round" className="race-line draw" pathLength={1} />
+              strokeLinejoin="round" strokeLinecap="round" className="race-line draw" pathLength={1} data-owner={o.owner} />
             <path d={path(o.cumulative)} className="race-hit"><title>{`${o.owner}: ${pts(o.cumulative.at(-1) ?? 0)}`}</title></path>
           </a>
         ))}
@@ -90,7 +90,7 @@ export function RaceChart({ view, all = false, big = false }: { view: PointsView
         {ends.map((e) => (
           <g key={e.owner} className="draw-after">
             {all && <circle cx={W - R + 10} cy={e.y} r={3.5} fill={ownerColour(e.owner)} />}
-            <text x={W - R + (all ? 18 : 8)} y={e.y + 4} className={e.owner === view.focus || e.owner === view.vs ? "end-label focus" : "end-label"}>
+            <text x={W - R + (all ? 18 : 8)} y={e.y + 4} data-owner={e.owner} className={e.owner === view.focus || e.owner === view.vs ? "end-label focus" : "end-label"}>
               {e.owner} {pts(e.v)}
             </text>
           </g>
@@ -110,7 +110,7 @@ export function WeekTable({ view }: { view: PointsView }) {
         <thead><tr><th scope="col">Owner</th>{view.weeks.map((w) => <th key={w} scope="col" className="num"><Link href={`/${view.year}/week/${w}`}>W{w}</Link></th>)}<th scope="col" className="num">Total</th></tr></thead>
         <tbody>
           {view.owners.map((o) => (
-            <tr key={o.owner}>
+            <tr key={o.owner} data-owner={o.owner}>
               <th scope="row" className="sticky"><span className="who"><span className="swatch" style={{ background: ownerColour(o.owner) }} aria-hidden />{o.owner}</span></th>
               {o.perWeek.map((v, i) => (
                 <td key={i} className={v === best[i] && v > 0 ? "num strong" : "num"} style={heat(v, max)}
@@ -133,7 +133,7 @@ export function MatchTable({ view }: { view: PointsView }) {
         <thead><tr><th scope="col" className="sticky">Owner</th>{view.matches.map((m) => <th key={m.id} scope="col" className="num"><Link href={`/matches/${m.id}`}>{m.no}</Link></th>)}</tr></thead>
         <tbody>
           {view.owners.map((o) => (
-            <tr key={o.owner}>
+            <tr key={o.owner} data-owner={o.owner}>
               <th scope="row" className="sticky">{o.owner}</th>
               {o.perMatch.map((v, i) => <td key={i} className="num" style={heat(v, max)}>{v || ""}</td>)}
             </tr>

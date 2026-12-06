@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Archivo, Instrument_Sans } from "next/font/google";
 import { Shell } from "@/components/Shell";
 import { getMarketYears, getSeasons } from "@/lib/data";
+import { HEAD_SCRIPT } from "@/lib/viewer";
 import "./globals.css";
 
 // Archivo narrowed (wdth axis) for headlines and scoreboard numbers; Instrument Sans for everything else.
@@ -19,7 +20,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const [seasons, market] = await Promise.all([getSeasons(), getMarketYears()]);
   const years = seasons.map((s) => s.year);
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Picks out the signed-in owner's rows before the first paint (lib/viewer.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
+      </head>
       <body>
         <Shell years={years} market={market}>{children}</Shell>
       </body>

@@ -7,6 +7,7 @@ import { Expand } from "./Expand";
 import { RaceChart, RankChart } from "./points";
 import { ownerColour, pts } from "@/lib/format";
 import { StandingsBoard } from "./Standings";
+import { YourSeason } from "./YourSeason";
 
 export function SeasonHero({ view }: { view: SeasonView }) {
   const [first, second] = view.standings;
@@ -106,6 +107,7 @@ export function SeasonPage({ view, race, results, leaders, images, years }:
     <>
       <SeasonHero view={view} />
       <SeasonTabsRow years={years} active={view.year} />
+      <YourSeason view={view} />
       <div className="home">
         <StandingsBoard view={view} />
         <div className="stack">

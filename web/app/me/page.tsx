@@ -22,7 +22,7 @@ export default async function MyTeam({ searchParams }: { searchParams: Promise<{
     return (
       <>
         <header className="page-head"><h1>My team</h1>
-          <p className="hero-sub">Owners sign in to send their weekly lineup and trades. Everything else on the site is open to all.</p></header>
+          <p className="hero-sub">League members sign in to send their weekly lineup and trades. Everything else on the site is open to all.</p></header>
         {error === "signin" && <p className="result bad">Sign-in didn&apos;t finish. Try again.</p>}
         <a className="primary button-link" href="/auth/sign-in?next=/me">Sign in with Google</a>
       </>

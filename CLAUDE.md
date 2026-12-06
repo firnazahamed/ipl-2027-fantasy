@@ -15,7 +15,7 @@ draft loaders. Deployed in December 2026 (see Next steps).
 provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
 matches and puts every one in the same week as the 2026 history; `jobs/ingest.py --dry-run` reports idle.
 
-Supabase migrations: the user has run 001-009 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`;
+Supabase migrations: the user has run 001-010 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`;
 009 `propose_new_player` and `matches.result/venue/score1/score2`, filled for 2019-2026 by `scripts/backfill_match_info.py`;
 only 2025 match 58, the abandoned game ESPN's fixtures page no longer lists, has no result line). The league uses a draft, not an
 auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py`. Say "draft", never "auction".
@@ -52,7 +52,7 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
   calling. Direct lineup writes are revoked. Owner emails are hidden from public reads.
 - **Website uses plain `fetch`, no Supabase SDK.** Public pages read with the publishable key and are cached
   (tag `sic`, 5 minutes). Sign-in is Supabase Auth's PKCE flow in `web/lib/auth.ts`, with tokens in httpOnly
-  cookies; `web/proxy.ts` refreshes them on `/me` and `/admin` only. Owner pages fetch fresh. Server actions
+  cookies; `web/proxy.ts` refreshes them on `/me`, `/admin` and `/api/me` only. Owner pages fetch fresh. Server actions
   call `updateTag("sic")`; the job calls `/api/revalidate`.
 - **Weeks** run Saturday to Friday on Indian dates; the playoffs are their own week; a last league week of
   fewer than 5 matches joins the week before (2026's Sat-Mon stub went into week 8); each week locks at its
@@ -88,6 +88,15 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
 - **Match page** is one scorecard table like the 2026 app's (`web/components/Scorecard.tsx`): every player's batting,
   bowling and SIC points on one row in his owner's colour, owner chips to pick out one owner's players, prev/next
   and a jump list. The job stores ESPN's result line, venue and scores (`match_summary` in the ESPN adapter).
+- **Signed-in owners on public pages** (`web/lib/viewer.ts`): pages stay cached and the same for everyone. Sign-in sets a
+  readable cookie `sic_who` (handle, admin flag); a script in `<head>` turns it into CSS that picks out elements marked
+  `data-owner` (home row with a "You" tag, race line, squad pinned first, points-table rows, scorecard chip). Cosmetic only.
+  `/api/me` (never cached) gives the next lineup deadline, today's players and the admin's to-dos to the home "Your season"
+  card (`YourSeason.tsx`) and the deadline banner on other pages (`Viewer.tsx`: owners from 72h before the lock, admin for
+  waiting trades and, on the last day, missing lineups). The admin switches between their own view and the admin view
+  (no highlights, admin card) with cookie `sic_view`; admin view is the default. The Points nav link opens on your own line.
+- **Admin tools** (migration 010, admin page): add a player to the unsold pool (known player keeps his ESPN id, else an `x-`
+  placeholder), take one out or put him back, edit team/role/overseas/price, add or remove points corrections.
 - **"Now" for squads and owners** is the week of the latest finished match (`settledWeek` in `web/lib/views.ts`),
   never the latest week with any lineup: an open week's early lineups would hide everyone else's players.
 

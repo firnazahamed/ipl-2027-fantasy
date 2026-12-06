@@ -120,7 +120,7 @@ export function StandingsBoard({ view }: { view: SeasonView }) {
       )}
       <ol className="standings">
         {view.standings.map((s, i) => (
-          <li key={s.owner} ref={(el) => { rowRefs.current[i] = el; }} className={`row${s.rank === 1 ? " leader" : ""}${s.rank <= 3 && played ? ` p${s.rank}` : ""}`}
+          <li key={s.owner} data-owner={s.owner} ref={(el) => { rowRefs.current[i] = el; }} className={`row${s.rank === 1 ? " leader" : ""}${s.rank <= 3 && played ? ` p${s.rank}` : ""}`}
             style={{ ...ownerStyle(s.owner), "--i": i, "--share": s.ofLeader } as CSSProperties}>
             <span className="rank" aria-label={`${ordinal(s.rank)} place`}>{s.rank}
               {since?.moves[s.owner] ? <span className={since.moves[s.owner] > 0 ? "since-move up" : "since-move down"}

@@ -23,7 +23,7 @@ export function Scorecard({ sides, owners, split }:
     <>
       <div className="sc-owners" role="group" aria-label="Pick out one owner's players">
         {owners.map((o) => (
-          <button key={o.owner} type="button" className="sc-owner" style={ownerStyle(o.owner)} aria-pressed={focus === o.owner}
+          <button key={o.owner} type="button" className="sc-owner" data-owner={o.owner} style={ownerStyle(o.owner)} aria-pressed={focus === o.owner}
             onClick={() => setFocus(focus === o.owner ? null : o.owner)}>
             <span className="swatch" style={{ background: ownerColour(o.owner) }} aria-hidden />
             <span>{o.owner}</span><span className="num">{pts(o.points)}</span>
