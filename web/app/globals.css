@@ -746,3 +746,85 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .sc .sc-player { min-width: 128px; max-width: 150px; }
   .sc th, .sc td { padding: 7px 5px; }
 }
+
+/* ── Owner career: cabinet, strip, finish chart, records, badges ─────────── */
+.cabinet { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cabinet-item { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 8px; border-radius: var(--r-md);
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.cabinet-item.gold { background: var(--sun-wash); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sun-deep) 45%, transparent); }
+.cabinet-text { display: grid; line-height: 1.15; }
+.cabinet-text strong { font-family: var(--display); font-size: 16px; }
+.cabinet-text span { font-size: 12px; color: var(--ink-2); }
+.cabinet-item.gold .cabinet-text span { color: var(--sun-ink); }
+.medal-icon .disc-no { font: 700 9.5px var(--body); }
+.medal-icon.gold .disc { fill: var(--sun); stroke: var(--sun-deep); } .medal-icon.gold .ribbon { fill: var(--field); } .medal-icon.gold .disc-no { fill: var(--ink); }
+.medal-icon.silver .disc { fill: #c3cbd3; stroke: #8d98a3; } .medal-icon.silver .ribbon { fill: #7c8794; } .medal-icon.silver .disc-no { fill: #2f3943; }
+.medal-icon.bronze .disc { fill: #d49a66; stroke: #a8672f; } .medal-icon.bronze .ribbon { fill: #a8672f; } .medal-icon.bronze .disc-no { fill: #3f2410; }
+
+.career-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; margin: 0 0 20px; }
+.career-strip div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; }
+.career-strip div.won { background: var(--sun-wash); border-color: color-mix(in srgb, var(--sun-deep) 35%, transparent); }
+.career-strip dt { font-size: 12.5px; color: var(--ink-2); }
+.career-strip dd { margin: 4px 0 0; font-family: var(--display); font-weight: 700; font-size: 28px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.career-strip .won dd { color: var(--sun-ink); }
+.career-strip .of { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.career-strip .sub { display: block; font: 500 12px var(--body); color: var(--ink-2); margin-top: 3px; }
+
+.finish-chart { margin: 4px 0 14px; }
+.finish-chart svg { width: 100%; height: auto; display: block; }
+.finish-chart .grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.finish-chart .axis-label { font: 500 12px var(--body); fill: var(--ink-2); }
+.finish-chart .axis-label.missed { fill: var(--quiet); }
+.finish-line { fill: none; stroke: var(--owner); stroke-width: 3; stroke-linecap: round; }
+.finish-dot circle { fill: var(--surface); stroke: var(--owner); stroke-width: 3; }
+.finish-dot text { font: 700 12.5px var(--body); fill: var(--ink); }
+.finish-dot.won circle { fill: var(--sun); stroke: var(--sun-deep); }
+.finish-dot.live circle { stroke-dasharray: 4 3; }
+
+.league-best { margin-left: 8px; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+  background: var(--field-wash); color: var(--field-deep); }
+
+.badges { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.badge { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; padding: 12px 14px;
+  border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line-strong);
+  transition: transform var(--fast) ease, box-shadow var(--fast) ease, border-color var(--fast) ease; }
+.badge-text { display: grid; gap: 2px; min-width: 0; }
+.badge strong { font-family: var(--display); font-size: 18px; line-height: 1.1; }
+.badge-what { font-size: 13px; color: var(--ink-2); }
+.badge-detail { font-size: 13.5px; font-weight: 600; margin-top: 3px; }
+.badge-b2b { background: var(--sun-wash); border-color: color-mix(in srgb, var(--sun-deep) 40%, transparent); }
+.badges:not(.locked) .badge:hover { transform: translateY(-2px); box-shadow: 0 6px 18px -10px rgb(20 40 30 / 0.35); }
+.badges.locked .badge { border-style: dashed; background: transparent; }
+.badges.locked .badge strong { font-size: 15px; color: var(--ink-2); }
+.badges-sub { margin: 20px 0 8px; font-size: 14px; color: var(--ink-2); font-weight: 600; }
+.badges-panel { margin-top: 20px; }
+
+/* Emblems: scalloped edge in the badge colour, pale face, line icon. */
+.emblem { display: block; overflow: visible; transition: transform 320ms cubic-bezier(.2, .8, .2, 1.3); }
+.emblem-edge { fill: var(--tint); }
+.emblem-face { fill: color-mix(in srgb, var(--tint) 10%, #fff); stroke: color-mix(in srgb, var(--tint) 35%, #fff); stroke-width: 1.5; }
+.emblem-icon { fill: none; stroke: var(--tint); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.emblem.locked .emblem-edge { fill: none; stroke: var(--line-strong); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.emblem.locked .emblem-face { fill: var(--surface-2); stroke: none; }
+.emblem.locked .emblem-icon { stroke: var(--quiet); }
+.badges:not(.locked) .badge:hover .emblem { transform: rotate(-8deg) scale(1.06); }
+
+/* Motion: earned badges pop in one after another when they scroll into view; the finish line draws in. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal.rv-armed:not(.rv-in) .badge { opacity: 0; }
+  .reveal.rv-in .badge { animation: badge-in 420ms ease-out backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+  .reveal.rv-in .badge .emblem { animation: emblem-in 560ms cubic-bezier(.2, .8, .2, 1.35) backwards;
+    animation-delay: calc(var(--i, 0) * 70ms + 80ms); }
+  @keyframes badge-in { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes emblem-in { from { transform: scale(0.55) rotate(-25deg); } }
+  .finish-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-line 260ms linear forwards;
+    animation-delay: calc(var(--i, 0) * 200ms + 150ms); }
+  .finish-dot { opacity: 0; animation: dot-in 300ms ease-out forwards; animation-delay: calc(var(--i, 0) * 200ms + 100ms); }
+  @keyframes draw-line { to { stroke-dashoffset: 0; } }
+  @keyframes dot-in { to { opacity: 1; } }
+}
+@media (max-width: 640px) {
+  .finish-chart .axis-label { font-size: 17px; }
+  .finish-dot circle { r: 17px; }
+  .finish-dot text { font-size: 16px; transform: translateY(1px); }
+}

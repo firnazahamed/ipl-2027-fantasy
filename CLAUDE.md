@@ -77,6 +77,9 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
 - **Draft prices** (Stats page): 2023-2026. 2023-2025 came from the old apps' buckets (`summer-is-coming-<year>`,
   saved to `data/sheets/<year>_price_list/`) and were loaded with `scripts/load_old_prices.py` (season_players only).
   Trades and Unsold pages exist for seasons with an unsold pool on record (2024 on); 2023 has prices only.
+- **Owner pages** (`web/lib/career.ts`, `web/components/career.tsx`): trophy cabinet, career strip, finish-by-season
+  chart, personal records (marked when a league record) and badges, over 2018 (final table and running totals)
+  plus every season with match data. The practice season (`seasons.notes = 'practice'`) never counts.
 - **Nav links keep the season** in the address (`/2024/...`); pages a season lacks fall back to the current one.
 - **Player photos** are ESPN headshot paths in `players.image`, shown through ESPN's image server
   (`photoUrl` in `web/lib/format.ts`); initials when missing. `scripts/load_player_images.py <series URL>`

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { SubsView } from "@/lib/subs";
 import type { Honour, Lineup, Match, PastStanding, PlayerPoints } from "@/lib/data";
-import type { MatchPlayer, MatchView, OwnerSeason, Record_, SquadView, TitleRow } from "@/lib/views";
+import type { MatchPlayer, MatchView, Record_, SquadView, TitleRow } from "@/lib/views";
 import { matchList } from "@/lib/views";
 import { istTime, ordinal, ownerColour, ownerStyle, pts, SLOT_LABEL } from "@/lib/format";
 import { Owner } from "./Shell";
@@ -175,44 +175,6 @@ export function PlayerBody({ name, points, matches, lineups }:
 }
 
 // ── Owner ────────────────────────────────────────────────────────────────────
-
-export function OwnerBody({ owner, seasons, honours }: { owner: string; seasons: OwnerSeason[]; honours: Honour[] }) {
-  const titles = honours.filter((h) => h.owner === owner && h.place === 1);
-  const podiums = honours.filter((h) => h.owner === owner && h.competition === "IPL");
-  return (
-    <>
-      <header className="page-head owner-head" style={ownerStyle(owner)}>
-        <h1>{owner}</h1>
-        <p className="hero-sub">
-          {titles.length ? `${titles.length} title${titles.length > 1 ? "s" : ""} (${titles.map((t) => `${t.competition === "WC" ? "WC " : ""}${t.season}`).join(", ")}). ` : "No titles yet. "}
-          {podiums.length} IPL podium{podiums.length === 1 ? "" : "s"} since 2018.
-        </p>
-        {titles.length > 0 && (
-          <ul className="title-shelf" aria-label="Titles">
-            {titles.map((t) => <li key={`${t.competition}${t.season}`} className="title-chip"><Trophy />{t.competition === "WC" ? `World Cup ${t.season}` : t.season}</li>)}
-          </ul>
-        )}
-      </header>
-      <section className="panel" aria-labelledby="o-seasons">
-        <h2 id="o-seasons">Seasons in the app</h2>
-        <table className="table">
-          <thead><tr><th scope="col">Season</th><th scope="col">Team</th><th scope="col">Finish</th><th scope="col" className="num">Points</th></tr></thead>
-          <tbody>
-            {seasons.map((s) => (
-              <tr key={s.year}>
-                <th scope="row"><Link href={`/${s.year}`}>{s.year}</Link></th>
-                <td>{s.team}</td>
-                <td>{s.rank === 1 && s.complete ? <span className="champ">Champion <Trophy /></span> : `${ordinal(s.rank)} of ${s.of}`}</td>
-                <td className="num strong">{pts(s.points)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="muted small">Match-by-match data starts in {seasons.length ? Math.min(...seasons.map((s) => s.year)) : 2020}. Earlier finishes are on the honours page.</p>
-      </section>
-    </>
-  );
-}
 
 // ── Squads ───────────────────────────────────────────────────────────────────
 

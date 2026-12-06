@@ -231,16 +231,6 @@ export function squadView(b: SeasonBundle, week: number): SquadView {
   return { week, owners };
 }
 
-export type OwnerSeason = { year: number; team: string; rank: number; points: number; of: number; complete: boolean };
-
-export function ownerSeasons(bundles: SeasonBundle[], owner: string): OwnerSeason[] {
-  return bundles.flatMap((b) => {
-    const v = seasonView(b);
-    const row = v.standings.find((s) => s.owner === owner);
-    return row ? [{ year: v.year, team: row.team, rank: row.rank, points: row.points, of: v.owners, complete: v.status === "complete" }] : [];
-  });
-}
-
 export type TitleRow = { owner: string; titles: number[]; podiums: number; wc: number[] };
 
 export function titleTable(honours: Honour[]): TitleRow[] {
