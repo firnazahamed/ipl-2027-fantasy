@@ -26,6 +26,13 @@ export async function proposeTrade(year: number, week: number, out: string, inn:
     "Trade sent to the admin. You'll see it here once it's decided.");
 }
 
+export async function proposeNewPlayer(year: number, week: number, out: string, kind: "unsold" | "injury", note: string,
+  player: { name: string; team: string; role: string; overseas: boolean }): Promise<Result> {
+  return attempt(() => rpc("propose_new_player", { p_season: year, p_week: week, p_out: out, p_name: player.name,
+    p_team: player.team || null, p_role: player.role, p_overseas: player.overseas, p_kind: kind, p_note: note || null }),
+    `Trade sent to the admin. ${player.name.trim()} is on the site now; his points count from the first match he plays.`);
+}
+
 export async function cancelTrade(id: number): Promise<Result> {
   return attempt(() => rpc("cancel_trade", { p_trade: id }), "Trade cancelled.");
 }

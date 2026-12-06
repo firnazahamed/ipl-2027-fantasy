@@ -4,14 +4,14 @@ import { ActionButton } from "@/components/ActionButton";
 import { me } from "@/lib/auth";
 import { liveSeason, tradesFor, weekStates } from "@/lib/owner";
 import { select } from "@/lib/rest";
+import { istTime } from "@/lib/format";
 import type { Lineup } from "@/lib/data";
 import { cancelTrade } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "My team" };
 
-const when = (iso: string | null) => iso ? new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric",
-  hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles", timeZoneName: "short" }).format(new Date(iso)) : "not set yet";
+const when = (iso: string | null) => iso ? istTime(iso) : "not set yet";
 
 const STATUS: Record<string, string> = { proposed: "Waiting for the admin", completed: "Approved", declined: "Declined", cancelled: "Cancelled" };
 

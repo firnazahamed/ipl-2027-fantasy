@@ -13,6 +13,9 @@ const TEAMS: Record<string, { name: string; logo: string }> = {
   SRH: { name: "Sunrisers Hyderabad", logo: "/lsci/db/PICTURES/CMS/414800/414845.png" },
 };
 const ALIAS: Record<string, string> = { PK: "PBKS", KXIP: "PBKS", DD: "DC" };
+export const IPL_TEAMS = Object.keys(TEAMS);
+export const teamName = (team: string | null) =>
+  team ? TEAMS[ALIAS[team.toUpperCase()] ?? team.toUpperCase()]?.name ?? team : null;
 
 export function TeamTag({ team }: { team: string | null }) {
   if (!team) return null;

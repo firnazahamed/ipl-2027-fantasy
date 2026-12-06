@@ -172,6 +172,9 @@ export type MatchView = {
   weekRanks: { owner: string; points: number }[];
   ownedOnly: boolean;
   teams: { teamNo: number; players: MatchPlayer[] }[];
+  loose: MatchPlayer[];                  // players with no side recorded (2019-2021)
+  prev: Match | null; next: Match | null;
+  season: Match[];                       // every match of the season, for the jump list
 };
 
 export type MatchPlayer = { id: string; name: string; batting: number; bowling: number; fielding: number;
@@ -193,7 +196,10 @@ export function matchView(b: SeasonBundle, matchId: string): MatchView | null {
     teamNo: t, players: rows.filter((r) => r.teamNo === t).sort((x, y) => y.total - x.total) }));
   const weekRanks = b.ownerPoints.filter((p) => p.match_id === matchId)
     .map((p) => ({ owner: p.owner, points: p.points })).sort((x, y) => y.points - x.points);
-  return { match, weekRanks, teams, ownedOnly: ownedOnly(b) };
+  const season = [...b.matches].sort((x, y) => x.match_no - y.match_no);
+  const i = season.findIndex((m) => m.id === matchId);
+  const loose = rows.filter((r) => r.teamNo !== 1 && r.teamNo !== 2);
+  return { match, weekRanks, teams, loose, ownedOnly: ownedOnly(b), prev: season[i - 1] ?? null, next: season[i + 1] ?? null, season };
 }
 
 /** Seasons whose sheets kept points for owned players only (2020, 2021): no unowned players, no split. */

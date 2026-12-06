@@ -5,6 +5,7 @@ import { LineupPicker } from "@/components/LineupPicker";
 import { me } from "@/lib/auth";
 import { lineupPage, liveSeason, weekStates } from "@/lib/owner";
 import { TeamTag } from "@/components/TeamTag";
+import { istTime } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pick your lineup" };
@@ -24,8 +25,7 @@ export default async function LineupRoute({ searchParams }: { searchParams: Prom
   const r = season.rules?.lineup ?? {};
   const rules = { xi_size: r.xi_size ?? 11, max_overseas: r.max_overseas ?? 4, min_batters: r.min_batters ?? 6,
     min_bowlers: r.min_bowlers ?? 5, min_wicketkeepers: r.min_wicketkeepers ?? 1 };
-  const locks = week.lockAt ? new Intl.DateTimeFormat("en-US", { weekday: "long", hour: "numeric", minute: "2-digit",
-    timeZone: "America/Los_Angeles", timeZoneName: "short" }).format(new Date(week.lockAt)) : null;
+  const locks = week.lockAt ? istTime(week.lockAt, { weekday: "long", day: "numeric", month: "short" }) : null;
 
   return (
     <>

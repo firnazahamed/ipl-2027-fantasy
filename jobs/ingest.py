@@ -27,7 +27,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import Supabase, fetch_espn, tell_site_to_refresh  # noqa: E402
 
-from sic_engine.adapters.espn_json import ShapeChanged, extract_page_json, match_state, parse_match, player_images  # noqa: E402
+from sic_engine.adapters.espn_json import (ShapeChanged, extract_page_json, match_state, match_summary,  # noqa: E402
+                                           parse_match, player_images)
 from sic_engine.ingest import OwnerWeek, owner_match_rows, player_rows  # noqa: E402
 from sic_engine.rules import load_rules  # noqa: E402
 from sic_engine.scoring import score_match  # noqa: E402
@@ -79,7 +80,8 @@ def score_due(db: Supabase, season: dict, rules, now: datetime, fetch, limit: in
                     zero.append({"match_id": m["id"], "player_id": pid, "team_no": side_no, "batting": 0, "bowling": 0,
                                  "fielding": 0, "bonus": 0, "breakdown": None})
             db.upsert("player_match_points", zero, "match_id,player_id")
-            db.patch("matches", {"status": "abandoned"}, id=m["id"])
+            db.patch("matches", {"status": "abandoned", "result": (meta.get("statusText") or "").strip() or None,
+                                 "venue": match_summary(meta)["venue"]}, id=m["id"])
             log.append(f"match {m['match_no']}: abandoned ({meta.get('statusText')})")
             scored += 1
             continue
@@ -108,14 +110,10 @@ def score_due(db: Supabase, season: dict, rules, now: datetime, fetch, limit: in
                       if pid in players and pid not in photos]
         db.upsert("players", new_photos, "id")
         photos.update(r["id"] for r in new_photos)
-        abbrev = {}
-        for t in meta.get("teams", []):
-            abbrev[t["team"]["id"]] = t["team"].get("abbreviation")
-        sides = [inn["team"]["id"] for inn in page["props"]["appPageProps"]["data"]["content"]["innings"]]
-        sides = list(dict.fromkeys(sides + list(abbrev)))
+        info = match_summary(meta)
         db.patch("matches", {"status": "complete", "winner_team_no": mi.winner_team, "player_of_match": mi.player_of_match_id,
-                             "team1": abbrev.get(sides[0]) if sides else m.get("team1"),
-                             "team2": abbrev.get(sides[1]) if len(sides) > 1 else m.get("team2")}, id=m["id"])
+                             "team1": info["team1"] or m.get("team1"), "team2": info["team2"] or m.get("team2"),
+                             **{k: info[k] for k in ("score1", "score2", "result", "venue")}}, id=m["id"])
         if result.unmatched_fielders:
             log.append(f"match {m['match_no']}: check fielders {result.unmatched_fielders}")
         log.append(f"match {m['match_no']}: scored ({meta.get('statusText')})")

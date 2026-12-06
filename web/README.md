@@ -10,7 +10,7 @@ owners sign in with Google to send lineups and trades, and the admin approves tr
 | Points: race, replay, ranks, head to head, every player | `/2026/points` (`/points` for the current season) |
 | A week's squads, side by side, bench subs | `/2026/week/9` (`?view=compare` for the grid; `/squads` jumps to the current week) |
 | Every match in a season | `/2026/matches` |
-| A match: scorecard and SIC points | `/matches/1527674` |
+| A match: teams, scores, result, one-table scorecard with SIC points | `/matches/1527674` |
 | Trades and their impact | `/2026/trades` |
 | The unsold pool | `/2026/unsold` |
 | Best and worst by price and role | `/2026/stats` |

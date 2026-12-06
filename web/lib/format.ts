@@ -28,3 +28,8 @@ export function initials(name: string): string {
   const parts = name.replace(/[^A-Za-z ]/g, " ").split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts.at(-1)![0] : parts[0]?.[1] ?? "")).toUpperCase();
 }
+
+/** A time in India (the league runs on Indian time), e.g. "Sat 28 Mar, 7:30 pm IST". */
+export const istTime = (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) =>
+  `${new Intl.DateTimeFormat("en-IN", { ...opts, hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" })
+    .format(new Date(iso)).replace(/\b(am|pm)\b/i, (m) => m.toLowerCase())} IST`;

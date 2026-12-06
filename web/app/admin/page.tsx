@@ -46,6 +46,8 @@ export default async function Admin() {
               <p><strong>{t.proposer}</strong>: <span className="in">In</span> {t.inName} <span className="out">Out</span> {t.outName}
                 <span className="muted"> · {t.kind === "injury" ? "injury replacement" : "from the pool"}, from week {t.week_no}</span>
                 {t.note && <span className="muted small"> · “{t.note}”</span>}</p>
+              {t.inId.startsWith("x-") && <p className="muted small">{t.inName} is new to the site, typed in by {t.proposer}. Check the spelling
+                matches ESPNcricinfo: the scoring job links him to his ESPN record by name the first time he plays.</p>}
               <AdminTrade id={t.id} week={t.week_no} weeks={open} />
             </div>
           ))}

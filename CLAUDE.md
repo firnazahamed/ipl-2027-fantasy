@@ -15,7 +15,9 @@ draft loaders. Deployed in December 2026 (see Next steps).
 provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
 matches and puts every one in the same week as the 2026 history; `jobs/ingest.py --dry-run` reports idle.
 
-Supabase migrations: the user has run 001-008 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`). The league uses a draft, not an
+Supabase migrations: the user has run 001-008 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`).
+**009 is written but not run yet** (`propose_new_player`, `matches.result/venue/score1/score2`); after it, run
+`scripts/backfill_match_info.py` (dry run checked: fills teams, dates, venues, scores and results for 2019-2026). The league uses a draft, not an
 auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py`. Say "draft", never "auction".
 
 ## Next steps, in order
@@ -55,7 +57,9 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
 - **Weeks** run Saturday to Friday on Indian dates; the playoffs are their own week; a last league week of
   fewer than 5 matches joins the week before (2026's Sat-Mon stub went into week 8); each week locks at its
   first match. An owner who misses a lock keeps last week's lineup (traded-in players take traded-out slots).
-- **Trades** need admin approval. From the unsold pool, the outgoing player returns to the pool; for an
+- **Trades** need admin approval. An owner can type in a player the site doesn't list (`propose_new_player`,
+  migration 009): a player known from another season keeps his ESPN id, anyone else gets an `x-` placeholder the
+  job links by name; the admin page flags these so the spelling can be checked. From the unsold pool, the outgoing player returns to the pool; for an
   injury replacement he leaves the league.
 - **Bench subs** are applied automatically by the job once all of a week's matches are in; the admin can undo
   one (`sub_overrides`) and the job tries the next valid bench player.
@@ -73,13 +77,17 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
 - **Player photos** are ESPN headshot paths in `players.image`, shown through ESPN's image server
   (`photoUrl` in `web/lib/format.ts`); initials when missing. `scripts/load_player_images.py <series URL>`
   fills a season from its squad pages (~11 ScraperAPI requests); the scoring job adds new players' photos.
+- **Times** are shown in IST (`istTime` in `web/lib/format.ts`), e.g. lineup locks.
+- **Match page** is one scorecard table like the 2026 app's (`web/components/Scorecard.tsx`): every player's batting,
+  bowling and SIC points on one row in his owner's colour, owner chips to pick out one owner's players, prev/next
+  and a jump list. The job stores ESPN's result line, venue and scores (`match_summary` in the ESPN adapter).
 - **"Now" for squads and owners** is the week of the latest finished match (`settledWeek` in `web/lib/views.ts`),
   never the latest week with any lineup: an open week's early lineups would hide everyone else's players.
 
 ## Running tests
 
 ```bash
-python3 -m pytest          # 72 pass; the 2026 replay tests use ../../Summer-2026, data/sheets and data/raw
+python3 -m pytest          # 79 pass; the 2026 replay tests use ../../Summer-2026, data/sheets and data/raw
 ```
 
 19 more in `tests/test_db_actions.py` need a local Postgres with `tests/db_stub.sql`, migrations 001-005

@@ -3,123 +3,80 @@ import type { SubsView } from "@/lib/subs";
 import type { Honour, Lineup, Match, PastStanding, PlayerPoints } from "@/lib/data";
 import type { MatchPlayer, MatchView, OwnerSeason, Record_, SquadView, TitleRow } from "@/lib/views";
 import { matchList } from "@/lib/views";
-import { ordinal, ownerColour, ownerStyle, pts, SLOT_LABEL } from "@/lib/format";
+import { istTime, ordinal, ownerColour, ownerStyle, pts, SLOT_LABEL } from "@/lib/format";
 import { Owner } from "./Shell";
 import { Trophy } from "./Trophy";
-import { TeamTag } from "@/components/TeamTag";
+import { TeamTag, teamName } from "@/components/TeamTag";
+import { Scorecard, type ScorecardSide } from "@/components/Scorecard";
+import { MatchJump } from "@/components/MatchJump";
 
 const SlotTag = ({ slot }: { slot: string | null }) =>
   slot && slot !== "XI" ? <span className={`slot slot-${slot}`} title={SLOT_LABEL[slot]}>{slot}</span> : null;
 
 // ── Match ────────────────────────────────────────────────────────────────────
 
-const OwnerCell = ({ p }: { p: MatchPlayer }) => p.owner
-  ? <span className="who"><span className="swatch" style={{ background: ownerColour(p.owner) }} aria-hidden />{p.owner}<SlotTag slot={p.slot} /></span>
-  : <span className="muted">Unowned</span>;
-
-const dash = (n: number | null | undefined) => (n ? pts(n) : "–");
-
-function Innings({ no, batters, bowlers, dnb }: { no: number; batters: MatchPlayer[]; bowlers: MatchPlayer[]; dnb: MatchPlayer[] }) {
-  const title = no === 1 ? "First innings" : "Second innings";
-  return (
-    <section className="panel" aria-label={title}>
-      <h2>{title}</h2>
-      <div className="scroll"><table className="table card">
-        <thead><tr><th scope="col">Batter</th><th scope="col">Owner</th><th scope="col" className="num">R</th><th scope="col" className="num">B</th>
-          <th scope="col" className="num">4s</th><th scope="col" className="num">6s</th><th scope="col" className="num">SR</th><th scope="col" className="num">Bat pts</th></tr></thead>
-        <tbody>
-          {batters.map((p) => (
-            <tr key={p.id}>
-              <th scope="row"><Link href={`/players/${p.id}`}>{p.name}</Link><span className="how">{p.bat!.how}</span></th>
-              <td><OwnerCell p={p} /></td>
-              <td className="num strong">{p.bat!.r}</td><td className="num">{p.bat!.b}</td><td className="num">{p.bat!["4s"]}</td>
-              <td className="num">{p.bat!["6s"]}</td><td className="num muted">{p.bat!.sr?.toFixed(1) ?? "–"}</td>
-              <td className="num strong">{pts(p.batting)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
-      {dnb.length > 0 && <p className="muted small dnb">Did not bat: {dnb.map((p) => p.name).join(", ")}</p>}
-      <div className="scroll"><table className="table card">
-        <thead><tr><th scope="col">Bowler</th><th scope="col">Owner</th><th scope="col" className="num">O</th><th scope="col" className="num">M</th>
-          <th scope="col" className="num">R</th><th scope="col" className="num">W</th><th scope="col" className="num">Econ</th><th scope="col" className="num">Dots</th><th scope="col" className="num">Bowl pts</th></tr></thead>
-        <tbody>
-          {bowlers.map((p) => (
-            <tr key={p.id}>
-              <th scope="row"><Link href={`/players/${p.id}`}>{p.name}</Link></th>
-              <td><OwnerCell p={p} /></td>
-              <td className="num">{p.bowl!.o}</td><td className="num">{p.bowl!.m}</td><td className="num">{p.bowl!.r}</td>
-              <td className="num strong">{p.bowl!.w}</td><td className="num muted">{p.bowl!.econ?.toFixed(2) ?? "–"}</td>
-              <td className="num">{p.bowl!.dots}</td><td className="num strong">{pts(p.bowling)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
-    </section>
-  );
-}
+const matchLabel = (m: Match) => `Match ${m.match_no}${m.team1 && m.team2 ? `: ${m.team1} v ${m.team2}` : ""}`;
+const splitScore = (s: string | null | undefined) => {
+  const m = (s ?? "").match(/^(\S+)(?: \((.+)\))?$/);
+  return m ? { runs: /^\d+$/.test(m[1]) ? `${m[1]} all out` : m[1], overs: m[2] ?? null } : null;
+};
 
 export function MatchBody({ view }: { view: MatchView }) {
   const m = view.match;
   const all = view.teams.flatMap((t) => t.players);
   const potm = all.find((p) => p.potm);
-  const hasCard = all.some((p) => p.bat || p.bowl);
-  const innings = [1, 2].map((no) => ({
-    no,
-    batters: all.filter((p) => p.teamNo === no && p.bat && p.bat.how !== "DNB").sort((a, b) => (a.bat!.pos ?? 99) - (b.bat!.pos ?? 99)),
-    dnb: all.filter((p) => p.teamNo === no && p.bat?.how === "DNB"),
-    bowlers: all.filter((p) => p.teamNo !== no && p.bowl).sort((a, b) => b.bowl!.w - a.bowl!.w || a.bowl!.r - b.bowl!.r),
-  }));
+  const split = !view.ownedOnly && all.some((p) => p.bat || p.bowl || p.batting || p.bowling || p.fielding);
+  const team = (no: number) => (no === 1 ? m.team1 : m.team2) ?? null;
+  const order = (a: MatchPlayer, b: MatchPlayer) => {
+    // Batting order first, then those who didn't bat (bowlers first), then the rest by points.
+    const pos = (p: MatchPlayer) => (p.bat && p.bat.how !== "DNB" ? p.bat.pos ?? 50 : p.bowl ? 60 : 70);
+    return pos(a) - pos(b) || (b.bowl?.w ?? 0) - (a.bowl?.w ?? 0) || b.total - a.total;
+  };
+  // 2019-2021 kept owned players' points only, without the side they played for, and 2019 also kept
+  // zeros for owned players who didn't play: show who scored, best first.
+  const unsided = view.teams.every((t) => t.players.length === 0) || view.ownedOnly;
+  const sides: ScorecardSide[] = unsided
+    ? [{ teamNo: 0, team: null, score: null, players: [...all, ...view.loose].filter((p) => !view.ownedOnly || p.total !== 0).sort((a, b) => b.total - a.total) }]
+    : view.teams.map((t) => ({ teamNo: t.teamNo, team: team(t.teamNo), score: t.teamNo === 1 ? m.score1 ?? null : m.score2 ?? null,
+        players: [...t.players].sort(order) }));
+  const when = m.starts_at ? istTime(m.starts_at, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : null;
+  const scores = [1, 2].map((no) => ({ no, team: team(no), s: splitScore(no === 1 ? m.score1 : m.score2) }));
   return (
     <>
       <header className="page-head">
         <p className="crumb"><Link href={`/${m.season}/matches`}>{m.season} matches</Link>{m.week_no != null && <>, <Link href={`/${m.season}/week/${m.week_no}`}>week {m.week_no}</Link></>}</p>
-        <h1>Match {m.match_no}</h1>
+        {m.team1 && m.team2
+          ? <h1 className="match-teams"><TeamTag team={m.team1} />{m.team1} <span className="v">v</span> <TeamTag team={m.team2} />{m.team2}</h1>
+          : <h1>Match {m.match_no}</h1>}
+        <p className="match-meta">{[m.team1 && m.team2 ? `Match ${m.match_no}` : null, when, m.venue].filter(Boolean).join(", ")}</p>
+        {scores.some((x) => x.s) && (
+          <ul className="match-scores" aria-label="Scores">
+            {scores.filter((x) => x.s).map((x) => (
+              <li key={x.no} className={m.winner_team_no === x.no ? "won" : undefined}>
+                <span>{teamName(x.team) ?? `Team ${x.no}`}</span><span className="num">{x.s!.runs}</span>{x.s!.overs && <span className="ov">{x.s!.overs}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
         <p className="hero-sub">
-          {m.status === "abandoned" ? "No result. Nobody scored points."
-            : <>{m.winner_team_no ? `Won by the side batting ${m.winner_team_no === 1 ? "first" : "second"}. ` : "No winner recorded. "}
+          {m.status === "abandoned" ? `${m.result ?? "No result"}. Nobody scored points.`
+            : <>{m.result ? `${m.result}. ` : m.winner_team_no ? `Won by the side batting ${m.winner_team_no === 1 ? "first" : "second"}. ` : ""}
               {potm && <>Player of the match: <Link href={`/players/${potm.id}`}>{potm.name}</Link> ({pts(potm.total)} points).</>}</>}
         </p>
+        <nav className="match-nav" aria-label="Other matches">
+          {view.prev ? <Link href={`/matches/${view.prev.id}`}>← Match {view.prev.match_no}</Link> : null}
+          <MatchJump current={m.id} matches={view.season.map((x) => ({ id: x.id, label: matchLabel(x) }))} />
+          {view.next ? <Link href={`/matches/${view.next.id}`}>Match {view.next.match_no} →</Link> : null}
+        </nav>
       </header>
-      <div className="split">
-        <div className="stack">
-          {hasCard && innings.map((i) => (i.batters.length || i.bowlers.length) ? <Innings key={i.no} {...i} /> : null)}
-          {all.length > 0 && (
-            <section className="panel" aria-labelledby="sic-points">
-              <div className="section-head"><h2 id="sic-points">SIC points</h2><p className="muted">{view.ownedOnly
-                ? `Owned players only: the ${m.season} sheet kept their points, not full scorecards`
-                : "Before captain and vice-captain multipliers"}</p></div>
-              <div className="scroll"><table className="table">
-                <thead><tr><th scope="col">Player</th><th scope="col">Owner</th><th scope="col" className="num">Bat</th>
-                  <th scope="col" className="num">Bowl</th><th scope="col" className="num">Field</th>
-                  <th scope="col" className="num">Bonus</th><th scope="col" className="num">Total</th></tr></thead>
-                <tbody>
-                  {[...all].sort((a, b) => b.total - a.total).map((p) => (
-                    <tr key={p.id}>
-                      <th scope="row"><Link href={`/players/${p.id}`}>{p.name}</Link>{p.potm && <span className="potm" title="Player of the match">POTM</span>}</th>
-                      <td><OwnerCell p={p} /></td>
-                      <td className="num">{p.unsplit ? "–" : dash(p.batting)}</td><td className="num">{p.unsplit ? "–" : dash(p.bowling)}</td>
-                      <td className="num">{p.unsplit ? "–" : dash(p.fielding)}</td><td className="num">{p.unsplit ? "–" : dash(p.bonus)}</td>
-                      <td className="num strong">{pts(p.total)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table></div>
-            </section>
-          )}
-        </div>
-        <aside className="stack">
-          <section className="panel" aria-labelledby="owners-match">
-            <h2 id="owners-match">Owners this match</h2>
-            <ol className="tally">
-              {view.weekRanks.map((r) => (
-                <li key={r.owner}><Owner owner={r.owner} /><span className="num">{pts(r.points)}</span></li>
-              ))}
-            </ol>
-            <p className="muted small">Includes captain, vice-captain and sub multipliers.</p>
-          </section>
-        </aside>
-      </div>
+      {all.length + view.loose.length > 0 ? (
+        <section className="panel" aria-labelledby="scorecard">
+          <div className="section-head"><h2 id="scorecard">Scorecard</h2><p className="muted">{view.ownedOnly
+            ? `Owned players who scored. The ${m.season} sheet kept their points, not full scorecards.`
+            : "Player points before captain and vice-captain multipliers"}</p></div>
+          <Scorecard sides={sides} owners={view.weekRanks} split={split} />
+        </section>
+      ) : <p className="panel muted">{m.status === "scheduled" ? "Not played yet." : "No points recorded for this match."}</p>}
     </>
   );
 }
@@ -141,12 +98,16 @@ export function MatchListBody({ year, weeks }: { year: number; weeks: ReturnType
               <h2>{w.week != null ? <Link href={`/${year}/week/${w.week}`}>Week {w.week}</Link> : "Playoffs"}</h2>
             </div>
             <div className="scroll"><table className="table matchlist">
-              <thead><tr><th scope="col">Match</th><th scope="col">Top scorer</th><th scope="col" className="num">Pts</th>
+              <thead><tr><th scope="col">Match</th><th scope="col">Result</th><th scope="col">Top scorer</th><th scope="col" className="num">Pts</th>
                 <th scope="col">Best owner</th><th scope="col" className="num">Pts</th><th scope="col">Player of the match</th></tr></thead>
               <tbody>
                 {w.rows.map((r) => (
                   <tr key={r.match.id}>
-                    <th scope="row"><Link href={`/matches/${r.match.id}`}>Match {r.match.match_no}</Link>{r.match.status === "abandoned" && <span className="muted small"> No result</span>}</th>
+                    <th scope="row"><Link href={`/matches/${r.match.id}`} className="ml-match">
+                      <span>Match {r.match.match_no}</span>
+                      {r.match.team1 && r.match.team2 && <span className="ml-teams"><TeamTag team={r.match.team1} /><span className="muted">v</span><TeamTag team={r.match.team2} /></span>}
+                    </Link></th>
+                    <td className="muted small ml-result">{r.match.result ?? (r.match.status === "abandoned" ? "No result" : "")}</td>
                     <td>{r.top ? <Link href={`/players/${r.top.id}`}>{r.top.name}</Link> : "–"}</td>
                     <td className="num strong">{r.top ? pts(r.top.points) : ""}</td>
                     <td>{r.best ? <span className="who"><span className="swatch" style={{ background: ownerColour(r.best.owner) }} aria-hidden />{r.best.owner}</span> : "–"}</td>

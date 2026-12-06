@@ -11,6 +11,8 @@ export type Match = {
   status: "scheduled" | "live" | "complete" | "abandoned";
   team1: string | null; team2: string | null; starts_at: string | null;
   winner_team_no: number | null; player_of_match: string | null;
+  result?: string | null; venue?: string | null;   // migration 009: ESPN's result line and ground
+  score1?: string | null; score2?: string | null;  // team 1 batted first, e.g. "220/4", "224/4 (19.1 ov)"
 };
 export type BatLine = { pos?: number; how: string; r: number; b: number; "4s": number; "6s": number; sr: number | null; pts: number[] };
 export type BowlLine = { o: string; m: number; r: number; w: number; econ: number | null; dots: number; wd: number; nb: number; pts: number[] };

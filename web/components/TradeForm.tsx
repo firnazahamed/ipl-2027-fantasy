@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { proposeTrade, type Result } from "@/app/me/actions";
-import { TeamTag } from "@/components/TeamTag";
+import { proposeNewPlayer, proposeTrade, type Result } from "@/app/me/actions";
+import { IPL_TEAMS, TeamTag } from "@/components/TeamTag";
 
 type Opt = { id: string; name: string; team: string | null; role: string | null; overseas: boolean; points: number; price?: number | null };
 
@@ -14,6 +14,8 @@ export function TradeForm({ year, weeks, mine, pool, others }:
   const [inn, setIn] = useState("");
   const [q, setQ] = useState("");
   const [note, setNote] = useState("");
+  const [typed, setTyped] = useState(false);   // the player isn't on the site: type him in
+  const [nw, setNw] = useState({ name: "", team: "", role: "", overseas: false });
   const [result, setResult] = useState<Result | null>(null);
   const [pending, start] = useTransition();
   const list = kind === "unsold" ? pool : [...pool, ...others];
@@ -22,10 +24,13 @@ export function TradeForm({ year, weeks, mine, pool, others }:
     return list.filter((p) => !w || p.name.toLowerCase().includes(w) || (p.team ?? "").toLowerCase() === w).slice(0, 40);
   }, [list, q]);
   const pick = list.find((p) => p.id === inn);
-  const ready = out && inn && week;
+  const ready = out && week && (typed ? nw.name.trim().length >= 3 && nw.role : inn);
+  const send = () => start(async () => setResult(typed
+    ? await proposeNewPlayer(year, week, out, kind, note, nw)
+    : await proposeTrade(year, week, out, inn, kind, note)));
 
   return (
-    <form className="trade-form" onSubmit={(e) => { e.preventDefault(); start(async () => setResult(await proposeTrade(year, week, out, inn, kind, note))); }}>
+    <form className="trade-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
       <fieldset className="panel">
         <legend>Trade</legend>
         <div className="calc-fields">
@@ -50,7 +55,8 @@ export function TradeForm({ year, weeks, mine, pool, others }:
           : "For an injured player: he leaves the league instead of going into the pool, and you can pick anyone not in a squad."}</p>
       </fieldset>
       <fieldset className="panel">
-        <legend>Player in {pick && <span className="muted">: {pick.name}</span>}</legend>
+        <legend>Player in {typed ? (nw.name.trim() && <span className="muted">: {nw.name.trim()} (new)</span>) : pick && <span className="muted">: {pick.name}</span>}</legend>
+        {!typed ? (<>
         <label className="field search-field"><span>Search</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or team, e.g. RCB" autoComplete="off" />
         </label>
@@ -71,6 +77,32 @@ export function TradeForm({ year, weeks, mine, pool, others }:
           </table>
         </div>
         {list.length > shown.length && <p className="muted small">Showing {shown.length} of {list.length}. Search to narrow it down.</p>}
+          <p className="small">Not in the list? A new signing, say: <button type="button" className="linkish" onClick={() => { setTyped(true); setIn(""); setResult(null); }}>add him by name</button>.</p>
+        </>) : (<>
+          <p className="muted small">He&apos;s added as a new player. Spell his name as ESPNcricinfo does, so his points are picked up the first time he plays.</p>
+          <div className="calc-fields">
+            <label className="field"><span>Full name</span>
+              <input type="text" value={nw.name} onChange={(e) => setNw({ ...nw, name: e.target.value })} maxLength={60} autoComplete="off" placeholder="e.g. Corbin Bosch" required />
+            </label>
+            <label className="field"><span>IPL team</span>
+              <select value={nw.team} onChange={(e) => setNw({ ...nw, team: e.target.value })}>
+                <option value="">Choose…</option>
+                {IPL_TEAMS.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </label>
+            <label className="field"><span>Role</span>
+              <select value={nw.role} onChange={(e) => setNw({ ...nw, role: e.target.value })} required>
+                <option value="">Choose…</option>
+                <option value="BAT">Batter</option><option value="BOWL">Bowler</option>
+                <option value="AR">All-rounder</option><option value="WK">Wicket-keeper</option>
+              </select>
+            </label>
+            <label className="field check-field">
+              <input type="checkbox" checked={nw.overseas} onChange={(e) => setNw({ ...nw, overseas: e.target.checked })} /><span>Overseas player</span>
+            </label>
+          </div>
+          <p className="small"><button type="button" className="linkish" onClick={() => { setTyped(false); setResult(null); }}>Back to the list</button></p>
+        </>)}
       </fieldset>
       <label className="field"><span>Note for the admin (optional)</span>
         <input type="text" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="e.g. ruled out for the season" />

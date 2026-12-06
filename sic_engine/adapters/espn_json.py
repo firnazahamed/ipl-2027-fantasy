@@ -136,3 +136,33 @@ def parse_match(page: dict) -> MatchInput:
         player_of_match_id=mom,
         winner_team=team_no.get(winner_id) if winner_id else None,
     )
+
+
+def _score(side: dict) -> str | None:
+    """'224/4 (19.1 ov)' for a chase that ended early, '220/4' for a full innings, None if it never batted."""
+    score = side.get("score")
+    if not score:
+        return None
+    m = re.match(r"\s*([\d.]+)/\d+ ov", side.get("scoreInfo") or "")
+    return f"{score} ({m.group(1)} ov)" if m else score
+
+
+def match_summary(match: dict) -> dict:
+    """The result line for a match object (from a fixtures page or a scorecard page's data.match).
+
+    Team 1 is the side that batted first, as everywhere else; a match with no innings keeps ESPN's order.
+    """
+    sides = list(match.get("teams") or [])
+    sides.sort(key=lambda s: min(s.get("inningNumbers") or [99]))
+    abbr = [((s.get("team") or {}).get("abbreviation") or None) for s in sides]
+    ids = [(s.get("team") or {}).get("id") for s in sides]
+    ground = match.get("ground") or {}
+    winner = match.get("winnerTeamId")
+    return {
+        "team1": abbr[0] if abbr else None, "team2": abbr[1] if len(abbr) > 1 else None,
+        "score1": _score(sides[0]) if sides else None, "score2": _score(sides[1]) if len(sides) > 1 else None,
+        "result": (match.get("statusText") or "").strip() or None,
+        "venue": ground.get("longName") or ground.get("name") or None,
+        "winner_team_no": ids.index(winner) + 1 if winner in ids else None,
+        "starts_at": match.get("startTime"),
+    }
