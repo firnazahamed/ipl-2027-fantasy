@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ownerColour } from "@/lib/format";
 import { MainNav } from "./MainNav";
 
-export function Shell({ years, children }: { years: number[]; children: ReactNode }) {
+export function Shell({ years, market, children }: { years: number[]; market: { all: number[]; priced: number[] }; children: ReactNode }) {
   return (
     <>
       <header className="masthead">
@@ -11,7 +11,7 @@ export function Shell({ years, children }: { years: number[]; children: ReactNod
           <Link href="/" className="wordmark" aria-label="Summer is Coming, home">
             Summer is Coming
           </Link>
-          <MainNav />
+          <MainNav years={years} market={market} />
         </div>
       </header>
       <div className="shell">

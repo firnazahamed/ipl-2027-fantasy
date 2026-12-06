@@ -20,6 +20,13 @@ from pathlib import Path
 
 # Sheet spelling -> scorecard spelling (lower case). Checked by hand.
 ALIASES = {
+    # 2023-2025 draft price lists
+    "abdul p a": "abdul basith", "abhinav sadarangani": "abhinav manohar", "bhagath verma": "bhagath varma",
+    "fazal haq farooqi": "fazalhaq farooqi", "joshua little": "josh little", "ks bharat": "srikar bharat",
+    "kumar kartikeya singh": "kumar kartikeya", "m. siddharth": "manimaran siddharth",
+    "mukesh chowdhary": "mukesh choudhary", "n. jagadeesan": "narayan jagadeesan", "r sai kishore": "sai kishore",
+    "r sonu yadav": "sonu yadav", "raj angad bawa": "raj bawa", "sai sudarshan": "sai sudharsan",
+    "shahbaz ahamad": "shahbaz ahmed", "yudhvir charak": "yudhvir singh",
     "allah ghazanfar": "am ghazanfar", "alzarri jopeph": "alzarri joseph", "aman khan": "aman hakim khan",
     "ankit singh rajpoot": "ankit rajpoot", "avanish rao aravelly": "aravelly avanish",
     "dilshan madhushanka": "dilshan madushanka", "fazalhaq farroqi": "fazalhaq farooqi",
@@ -89,7 +96,7 @@ class Names:
 
     def id(self, name: str) -> str | None:
         name = " ".join(name.split())
-        if not name or name in ("-", "nan"):
+        if not name or name in ("-", "nan") or name.isdigit():  # a blank name with the row number in its place
             return None
         key = name.lower()
         key = ALIASES.get(key, key)
@@ -106,7 +113,7 @@ def season_players(sheets: Path, names: Names, acquired: dict[tuple[int, str], s
     wins over the unsold sheet when a player is on both."""
     out: dict[tuple[int, str], dict] = {}
     pool: set[tuple[int, str]] = set()
-    for year in (2024, 2025, 2026):
+    for year in (2023, 2024, 2025, 2026):
         sources = [(sheets / f"{year}_price_list" / "price_list.csv", True),
                    (sheets / f"{year}_unsold" / "Unsold_players.csv", False)]
         for path, sold in sources:

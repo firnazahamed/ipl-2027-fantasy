@@ -160,8 +160,10 @@ export const getAllSeasonPlayers = cache(async (): Promise<SeasonPlayer[]> =>
 
 /** Seasons with sheet data (prices, pools, trades), newest first; `priced` = had a draft price list. */
 export const getMarketYears = cache(async (): Promise<{ all: number[]; priced: number[] }> => {
-  const rows = await select<{ season: number; drafted: boolean | null }>("season_players", { select: "season,drafted" });
-  const all = [...new Set(rows.map((r) => r.season))].sort((a, b) => b - a);
+  const rows = await select<{ season: number; drafted: boolean | null; in_unsold_pool: boolean }>("season_players",
+    { select: "season,drafted,in_unsold_pool" });
+  // Trades and unsold pages: seasons with a pool on record (2023 has only its price list).
+  const all = [...new Set(rows.filter((r) => r.in_unsold_pool).map((r) => r.season))].sort((a, b) => b - a);
   const priced = [...new Set(rows.filter((r) => r.drafted).map((r) => r.season))].sort((a, b) => b - a);
   return { all, priced };
 });

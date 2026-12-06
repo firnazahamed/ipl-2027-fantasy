@@ -217,7 +217,7 @@ export function StatsBody({ view, years }: { view: StatsView; years: number[] })
           <section key={t.price} className="panel" aria-labelledby={`p-${t.price}`}>
             <div className="section-head">
               <h3 id={`p-${t.price}`}>Price {t.price}</h3>
-              <p className="muted">{t.count} players, {pts(Math.round(t.avg))} points on average</p>
+              <p className="muted">{t.count} player{t.count === 1 ? "" : "s"}, {pts(Math.round(t.avg))} points on average</p>
             </div>
             <StatTable rows={t.best} caption="Best" showPrice={false} />
             {t.worst.length > 0 && <StatTable rows={t.worst} caption="Worst" showPrice={false} />}

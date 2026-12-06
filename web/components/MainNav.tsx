@@ -4,27 +4,33 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // Each link is current for its own page and the same page in any season (/2026/points).
-const LINKS: { href: string; label: string; match: RegExp }[] = [
-  { href: "/", label: "Table", match: /^\/(\d{4})?$/ },
-  { href: "/points", label: "Points", match: /^\/(\d{4}\/)?points/ },
-  { href: "/matches", label: "Matches", match: /^\/((\d{4}\/)?matches)/ },
-  { href: "/squads", label: "Squads", match: /^\/(squads|\d{4}\/week)/ },
-  { href: "/trades", label: "Trades", match: /^\/(\d{4}\/)?trades/ },
-  { href: "/unsold", label: "Unsold", match: /^\/(\d{4}\/)?unsold/ },
+// `season`: the link stays in the season being viewed (/2024/... -> /2024/matches): "all" for pages every
+// season has, "market"/"priced" for pages only seasons with a draft list (and prices) have.
+const LINKS: { href: string; label: string; match: RegExp; season?: "all" | "market" | "priced" }[] = [
+  { href: "/", label: "Table", match: /^\/(\d{4})?$/, season: "all" },
+  { href: "/points", label: "Points", match: /^\/(\d{4}\/)?points/, season: "all" },
+  { href: "/matches", label: "Matches", match: /^\/((\d{4}\/)?matches)/, season: "all" },
+  { href: "/squads", label: "Squads", match: /^\/(squads|\d{4}\/(week|squads))/, season: "all" },
+  { href: "/trades", label: "Trades", match: /^\/(\d{4}\/)?trades/, season: "market" },
+  { href: "/unsold", label: "Unsold", match: /^\/(\d{4}\/)?unsold/, season: "market" },
   { href: "/players", label: "Players", match: /^\/players/ },
-  { href: "/stats", label: "Stats", match: /^\/(\d{4}\/)?stats/ },
+  { href: "/stats", label: "Stats", match: /^\/(\d{4}\/)?stats/, season: "priced" },
   { href: "/honours", label: "Honours", match: /^\/(honours|owners)/ },
   { href: "/calculator", label: "Calculator", match: /^\/calculator/ },
 ];
 
-export function MainNav() {
+export function MainNav({ years, market }: { years: number[]; market: { all: number[]; priced: number[] } }) {
   const path = usePathname() ?? "/";
+  const y = Number(path.match(/^\/(\d{4})(?:\/|$)/)?.[1]);
+  const has = { all: years, market: market.all, priced: market.priced };
+  const href = (l: (typeof LINKS)[number]) =>
+    l.season && has[l.season].includes(y) ? (l.href === "/" ? `/${y}` : `/${y}${l.href}`) : l.href;
   const me = /^\/(me|admin)/.test(path);
   return (
     <>
       <nav aria-label="Main" className="main-nav">
         {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} aria-current={l.match.test(path) ? "page" : undefined}>{l.label}</Link>
+          <Link key={l.href} href={href(l)} aria-current={l.match.test(path) ? "page" : undefined}>{l.label}</Link>
         ))}
       </nav>
       <Link href="/me" className="nav-me" aria-current={me ? "page" : undefined}>My team</Link>

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Archivo, Instrument_Sans } from "next/font/google";
 import { Shell } from "@/components/Shell";
-import { getSeasons } from "@/lib/data";
+import { getMarketYears, getSeasons } from "@/lib/data";
 import "./globals.css";
 
 // Archivo narrowed (wdth axis) for headlines and scoreboard numbers; Instrument Sans for everything else.
@@ -16,11 +16,12 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#f7f9f6", colorScheme: "light" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const years = (await getSeasons()).map((s) => s.year);
+  const [seasons, market] = await Promise.all([getSeasons(), getMarketYears()]);
+  const years = seasons.map((s) => s.year);
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        <Shell years={years}>{children}</Shell>
+        <Shell years={years} market={market}>{children}</Shell>
       </body>
     </html>
   );

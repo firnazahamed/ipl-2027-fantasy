@@ -74,6 +74,10 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
   subs/reserves half in those years. 2019: owner match points come from the sheet's by-match table and the
   per-owner breakdown (`lines`) is empty, because the sheet doesn't mark that week's four half-point reserves.
   2022 has the sheet's "Gamble" column as point adjustments. Every imported season reproduces its final table.
+- **Draft prices** (Stats page): 2023-2026. 2023-2025 came from the old apps' buckets (`summer-is-coming-<year>`,
+  saved to `data/sheets/<year>_price_list/`) and were loaded with `scripts/load_old_prices.py` (season_players only).
+  Trades and Unsold pages exist for seasons with an unsold pool on record (2024 on); 2023 has prices only.
+- **Nav links keep the season** in the address (`/2024/...`); pages a season lacks fall back to the current one.
 - **Player photos** are ESPN headshot paths in `players.image`, shown through ESPN's image server
   (`photoUrl` in `web/lib/format.ts`); initials when missing. `scripts/load_player_images.py <series URL>`
   fills a season from its squad pages (~11 ScraperAPI requests); the scoring job adds new players' photos.
