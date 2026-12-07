@@ -7,7 +7,7 @@ import { Expand } from "./Expand";
 import { RaceChart, RankChart } from "./points";
 import { ownerColour, pts } from "@/lib/format";
 import { StandingsBoard } from "./Standings";
-import { YourSeason } from "./YourSeason";
+import { YourPanels, YourSeason } from "./YourSeason";
 import type { OwnerExtra } from "@/lib/yours";
 
 export function SeasonHero({ view }: { view: SeasonView }) {
@@ -108,10 +108,11 @@ export function Results({ cards, year, images }: { cards: ResultCard[]; year: nu
   );
 }
 
-export function Leaders({ leaders, images, ownedOnly = false }: { leaders: Leader[]; images: Map<string, string>; ownedOnly?: boolean }) {
+export function Leaders({ leaders, images, ownedOnly = false, id = "leaders-title" }:
+  { leaders: Leader[]; images: Map<string, string>; ownedOnly?: boolean; id?: string }) {
   return (
-    <section className="panel" aria-labelledby="leaders-title">
-      <div className="section-head"><h2 id="leaders-title">Top scorers</h2>{ownedOnly && <p className="muted">Owned players only</p>}</div>
+    <section className="panel" aria-labelledby={id}>
+      <div className="section-head"><h2 id={id}>Top scorers</h2>{ownedOnly && <p className="muted">Owned players only</p>}</div>
       <ol className="leaders">
         {leaders.map((l, i) => (
           <li key={l.id}>
@@ -137,7 +138,7 @@ export function SeasonPage({ view, race, results, leaders, images, years, extras
       <SeasonHero view={view} />
       <SeasonTabsRow years={years} active={view.year} />
       <YourSeason view={view} extras={extras} />
-      <div className="home">
+      <div className={`home${view.status === "complete" ? "" : " home-live"}`}>
         <StandingsBoard view={view} />
         <div className="stack">
           {race.matches.length > 1 && (
@@ -154,9 +155,14 @@ export function SeasonPage({ view, race, results, leaders, images, years, extras
               <RaceChart view={race} all />
             </section>
           )}
-          <Results cards={results} year={view.year} images={images} />
-          <Leaders leaders={leaders} images={images} ownedOnly={view.ownedOnly} />
+          <YourPanels view={view} extras={extras} />
+          {/* Signed-in owners get their own panels here, and top scorers move below. */}
+          <div className="leaders-side"><Leaders leaders={leaders} images={images} ownedOnly={view.ownedOnly} /></div>
         </div>
+      </div>
+      <div className="home-below">
+        <Results cards={results} year={view.year} images={images} />
+        <div className="leaders-below"><Leaders leaders={leaders} images={images} ownedOnly={view.ownedOnly} id="leaders-below" /></div>
       </div>
     </>
   );

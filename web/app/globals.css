@@ -147,6 +147,16 @@ h2 { font-size: 16px; letter-spacing: -0.005em; }
 /* ── Layout ──────────────────────────────────────────────────────────────── */
 .home { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); gap: 24px; margin-top: 22px; align-items: start; }
 .stack { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
+.home-below { display: grid; gap: 24px; margin-top: 24px; }
+.leaders-below { display: none; }
+html[data-me] .home-live ~ .home-below .leaders-below { display: block; }
+html[data-me] .home-live .leaders-side { display: none; }
+.home-below .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 28px; }
+.home-below .results li + li { border-top: 0; }
+.home-below .results li { border-top: 1px solid var(--line); }
+@media (min-width: 761px) { .leaders-below .leaders { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; column-gap: 40px; } }
+.leaders-below .leaders li + li { border-top: 0; }
+.leaders-below .leaders li { border-top: 1px solid var(--surface-2); }
 .panel, .board { min-width: 0; }
 .panel {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px 20px;
@@ -916,10 +926,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .your-pb a { color: var(--field-deep); }
 .your-pb button { flex: none; padding: 4px 12px; font-size: 13px; }
 .your-record { color: var(--sun-ink); font-weight: 600; }
-.your-rival .your-label { display: flex; align-items: center; gap: 6px; }
+.your-panel { display: grid; gap: 4px; }
+.your-panel .section-head { margin-bottom: 4px; }
+.your-panel .more { width: fit-content; margin-top: 6px; }
 .your-rival select { font: inherit; font-size: 13px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 .your-rival .your-big .who { font-family: var(--body); font-stretch: normal; }
-.your-cell > a.small { color: var(--field-deep); font-weight: 600; width: fit-content; }
 @media (prefers-reduced-motion: no-preference) { .your-pb { animation: reveal 400ms var(--ease) backwards; } }
 .your-signin a { color: var(--field-deep); font-weight: 600; }
 
