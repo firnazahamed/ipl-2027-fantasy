@@ -93,7 +93,7 @@ export function MatchListBody({ year, weeks }: { year: number; weeks: ReturnType
       <header className="page-head">
         <p className="crumb"><Link href={`/${year}`}>{year}</Link></p>
         <h1>Matches</h1>
-        <p className="hero-sub">Every {year} match, with its best player and the owner who gained most.</p>
+        <p className="hero-sub">Every {year} match, with its top scorer and the best team.</p>
       </header>
       <div className="stack">
         {weeks.map((w) => (
@@ -103,7 +103,7 @@ export function MatchListBody({ year, weeks }: { year: number; weeks: ReturnType
             </div>
             <div className="scroll"><table className="table matchlist">
               <thead><tr><th scope="col">Match</th><th scope="col">Result</th><th scope="col">Top scorer</th><th scope="col" className="num">Pts</th>
-                <th scope="col">Best owner</th><th scope="col" className="num">Pts</th><th scope="col">Player of the match</th></tr></thead>
+                <th scope="col">Best team</th><th scope="col" className="num">Pts</th><th scope="col">Player of the match</th></tr></thead>
               <tbody>
                 {w.rows.map((r) => (
                   <tr key={r.match.id}>
@@ -114,7 +114,7 @@ export function MatchListBody({ year, weeks }: { year: number; weeks: ReturnType
                     <td className="muted small ml-result">{r.match.result ?? (r.match.status === "abandoned" ? "No result" : "")}</td>
                     <td>{r.top ? <Link href={`/players/${r.top.id}`}>{r.top.name}</Link> : "–"}</td>
                     <td className="num strong">{r.top ? pts(r.top.points) : ""}</td>
-                    <td>{r.best ? <span className="who"><span className="swatch" style={{ background: ownerColour(r.best.owner) }} aria-hidden />{r.best.owner}</span> : "–"}</td>
+                    <td>{r.best ? <span className="who" title={r.best.owner}><span className="swatch" style={{ background: ownerColour(r.best.owner) }} aria-hidden />{r.best.team}</span> : "–"}</td>
                     <td className="num">{r.best ? pts(r.best.points) : ""}</td>
                     <td className="muted">{r.potm ?? ""}</td>
                   </tr>

@@ -9,7 +9,7 @@ const DONE = new Set(["complete", "abandoned"]);
 export const isPractice = (b: SeasonBundle) => (b.season as { notes?: string | null }).notes === "practice";
 
 /** One season as the career pages see it: final ranks, rank after every match, and (2019 on) match and week points. */
-type SeasonFacts = {
+export type SeasonFacts = {
   year: number; full: boolean; complete: boolean;
   owners: string[]; team: Map<string, string>; rank: Map<string, number>; points: Map<string, number>;
   rankByMatch: Map<string, number[]>;                       // rank after each finished match
@@ -18,7 +18,7 @@ type SeasonFacts = {
   weekWinners: { week: number; owners: string[] }[];
 };
 
-function fromBundle(b: SeasonBundle): SeasonFacts {
+export function fromBundle(b: SeasonBundle): SeasonFacts {
   const v = seasonView(b);
   const owners = v.standings.map((s) => s.owner);
   const done = b.matches.filter((m) => DONE.has(m.status));

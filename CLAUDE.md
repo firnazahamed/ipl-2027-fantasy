@@ -97,6 +97,10 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
   card (`YourSeason.tsx`) and the deadline banner on other pages (`Viewer.tsx`: owners from 72h before the lock, admin for
   waiting trades and, on the last day, missing lineups). The admin switches between their own view and the admin view
   (no highlights, admin card) with cookie `sic_view`; admin view is the default. The Points nav link opens on your own line.
+  The card also has a rival tracker, "points that got away" (bench points and captain picks, also a league table on the Points page
+  from 2022; multipliers read from each season's scores) and personal-best alerts (best match, best week, longest run at the top,
+  against the owner's earlier seasons). All worked out for every owner in `web/lib/yours.ts` on the server, so the page stays cached;
+  the chosen rival and dismissed alerts are kept in the browser (localStorage `sic-rival-<year>`, `sic-pb-seen`).
 - **Admin tools** (migration 010, admin page): add a player to the unsold pool (known player keeps his ESPN id, else an `x-`
   placeholder), take one out or put him back, edit team/role/overseas/price, add or remove points corrections.
 - **"Now" for squads and owners** is the week of the latest finished match (`settledWeek` in `web/lib/views.ts`),

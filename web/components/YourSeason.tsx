@@ -4,11 +4,24 @@
 // for the next deadline and their players on today. The admin view swaps it for the admin's to-dos.
 // Signed out, it's one line inviting owners to sign in.
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { SeasonView } from "@/lib/views";
-import { istTime, ordinal, ownerStyle, pts } from "@/lib/format";
+import type { OwnerExtra, PersonalBest } from "@/lib/yours";
+import { istTime, ordinal, ownerColour, ownerStyle, pts } from "@/lib/format";
 import { untilText, useMeStatus, useNow, useViewer, ViewSwitch } from "./Viewer";
 
-export function YourSeason({ view }: { view: SeasonView }) {
+// Per-device choices: the rival you picked and the personal-best alerts you've dismissed.
+const RIVAL = "sic-rival", SEEN = "sic-pb-seen";
+const load = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const save = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private window */ } };
+
+export function YourSeason({ view, extras }: { view: SeasonView; extras: Record<string, OwnerExtra> }) {
+  const [rivalPick, setRivalPick] = useState<string | null>(null);
+  const [seen, setSeen] = useState<string[] | null>(null);
+  useEffect(() => {
+    setRivalPick(load(`${RIVAL}-${view.year}`));
+    try { setSeen(JSON.parse(load(SEEN) ?? "[]")); } catch { setSeen([]); }
+  }, [view.year]);
   const viewer = useViewer();
   const s = useMeStatus();
   const now = useNow();
@@ -60,12 +73,26 @@ export function YourSeason({ view }: { view: SeasonView }) {
   const above = i > 0 ? view.standings[i - 1] : null, below = view.standings[i + 1] ?? null;
   const lastWeek = row?.form.at(-1);
   const played = view.matchesDone > 0;
+  const mine = extras[viewer.handle];
+  const rival = row && played ? (view.standings.find((r) => r.owner === rivalPick && r.owner !== viewer.handle) ?? above ?? below) : null;
+  const fresh = seen && mine ? mine.bests.filter((b) => !seen.includes(b.key)) : [];
+  const dismiss = () => {
+    const next = [...(seen ?? []), ...fresh.map((b) => b.key)].slice(-50);
+    save(SEEN, JSON.stringify(next)); setSeen(next);
+  };
+  const pickRival = (o: string) => { save(`${RIVAL}-${view.year}`, o); setRivalPick(o); };
   return (
     <section className="your" style={ownerStyle(viewer.handle)} aria-labelledby="your-title">
       <div className="your-head">
         <h2 id="your-title"><span className="swatch" style={{ background: "var(--owner)" }} aria-hidden />Your season</h2>
         <ViewSwitch viewer={viewer} />
       </div>
+      {fresh.length > 0 && (
+        <div className="your-pb" role="status">
+          <ul>{fresh.map((b) => <li key={b.key}><BestLine b={b} /></li>)}</ul>
+          <button type="button" className="ghost" onClick={dismiss}>Got it</button>
+        </div>
+      )}
       <div className="your-grid">
         {row && played && (
           <div className="your-cell">
@@ -84,6 +111,10 @@ export function YourSeason({ view }: { view: SeasonView }) {
             <span className="muted small">{ordinal(lastWeek.rank)} of {view.owners} that week</span>
           </div>
         )}
+        {row && rival && mine && extras[rival.owner] && (
+          <Rival view={view} me={row} rival={rival} mine={mine} theirs={extras[rival.owner]} onPick={pickRival} />
+        )}
+        {mine?.misses && mine.misses.weeks.length > 0 && <Misses year={view.year} m={mine.misses} />}
         {w && (
           <div className={`your-cell wide${!w.sent && left != null && left > 0 && left < 6 * 3600_000 ? " urgent" : ""}`}>
             <span className="your-label">{w.label} lineup, {lock}</span>
@@ -113,5 +144,75 @@ export function YourSeason({ view }: { view: SeasonView }) {
       <p className="your-links small"><Link href={`/owners/${viewer.handle}`}>Your owner page</Link> <Link href="/me">My team</Link>
         <Link href={`/${view.year}/points?owner=${encodeURIComponent(viewer.handle)}#race`}>Your points</Link></p>
     </section>
+  );
+}
+
+const KIND = { match: "in one match", week: "in one week", run: "matches at the top of the table" } as const;
+
+function BestLine({ b }: { b: PersonalBest }) {
+  const what = b.kind === "run" ? `${b.value} ${KIND.run}` : `${pts(b.value)} points ${KIND[b.kind]}`;
+  const prev = b.kind === "run" ? `${b.prev.value} matches` : pts(b.prev.value);
+  return (
+    <>
+      <strong>New personal best: {what}</strong>, in {b.href ? <Link href={b.href}>{b.detail}</Link> : b.detail}.
+      {b.prev.value > 0 ? ` Previous best: ${prev} in ${b.prev.detail}.` : " Your first long run at the top."}
+      {b.league && <span className="your-record"> A league record.</span>}
+    </>
+  );
+}
+
+type Row = SeasonView["standings"][number];
+
+function Rival({ view, me, rival, mine, theirs, onPick }:
+  { view: SeasonView; me: Row; rival: Row; mine: OwnerExtra; theirs: OwnerExtra; onPick: (o: string) => void }) {
+  const gap = rival.points - me.points;
+  const finished = view.weeks.filter((w) => w.total > 0 && w.done === w.total).map((w) => w.week);
+  const won = finished.filter((w) => (mine.weeks[w] ?? 0) > (theirs.weeks[w] ?? 0)).length;
+  const lost = finished.filter((w) => (mine.weeks[w] ?? 0) < (theirs.weeks[w] ?? 0)).length;
+  const cw = view.weeks.find((w) => w.week === view.currentWeek);
+  const thisWeek = cw && cw.done > 0 && cw.done < cw.total ? cw.week : null;   // a week in play, with a match done
+  const both = mine.finishes.filter((f) => theirs.finishes.some((t) => t.year === f.year));
+  const above = both.filter((f) => f.rank < theirs.finishes.find((t) => t.year === f.year)!.rank).length;
+  const name = rival.owner;
+  return (
+    <div className="your-cell wide your-rival">
+      <span className="your-label">
+        <label htmlFor="rival-pick">Your rival</label>{" "}
+        <select id="rival-pick" value={name} onChange={(e) => onPick(e.target.value)}>
+          {view.standings.filter((r) => r.owner !== me.owner).map((r) => <option key={r.owner} value={r.owner}>{r.owner}</option>)}
+        </select>
+      </span>
+      <span className="your-big">
+        {gap === 0 ? "Level" : pts(Math.abs(gap))}
+        {gap !== 0 && <span className="of"> {gap > 0 ? "behind" : "ahead of"} <span className="who"><span className="swatch" style={{ background: ownerColour(name) }} aria-hidden />{name}</span></span>}
+      </span>
+      <span className="muted small">
+        {gap >= 0 ? `${pts(gap + 1)} to pass them.` : `They need ${pts(-gap + 1)} to pass you.`}
+        {thisWeek != null && ` Week ${thisWeek} so far: you ${pts(mine.weeks[thisWeek] ?? 0)}, ${name} ${pts(theirs.weeks[thisWeek] ?? 0)}.`}
+      </span>
+      <span className="muted small">
+        {finished.length > 0 && `Weeks this season: you won ${won}, ${name} won ${lost}${won + lost < finished.length ? `, ${finished.length - won - lost} level` : ""}. `}
+        {both.length > 0 && `Past seasons: you finished above ${name} ${above} of ${both.length} times.`}
+      </span>
+      <Link className="small" href={`/${view.year}/points?owner=${encodeURIComponent(me.owner)}&vs=${encodeURIComponent(name)}#h2h`}>Head to head</Link>
+    </div>
+  );
+}
+
+function Misses({ year, m }: { year: number; m: NonNullable<OwnerExtra["misses"]> }) {
+  const w = m.weeks.at(-1)!;
+  return (
+    <div className="your-cell wide">
+      <span className="your-label">Week {w.week}: points that got away</span>
+      <span className="your-big">{pts(w.bench + w.captain)}<span className="of"> points</span></span>
+      <span className="muted small">
+        Bench: {pts(w.bench)}{w.benchTop ? `, most from ${w.benchTop.name} (${pts(w.benchTop.points)})` : ""}.{" "}
+        {w.better ? `Captain: ${pts(w.captain)} more with ${w.better.c} as captain${w.better.vc ? ` and ${w.better.vc} as vice-captain` : ""}.`
+          : "Captain: the best pick you could have made."}
+      </span>
+      <span className="muted small">
+        This season: {pts(m.bench)} on the bench, {pts(m.captain)} from captain picks. <Link href={`/${year}/points#misses`}>Everyone&apos;s</Link>
+      </span>
+    </div>
   );
 }

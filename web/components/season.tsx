@@ -8,6 +8,7 @@ import { RaceChart, RankChart } from "./points";
 import { ownerColour, pts } from "@/lib/format";
 import { StandingsBoard } from "./Standings";
 import { YourSeason } from "./YourSeason";
+import type { OwnerExtra } from "@/lib/yours";
 
 export function SeasonHero({ view }: { view: SeasonView }) {
   const [first, second] = view.standings;
@@ -48,28 +49,55 @@ function Progress({ view }: { view: SeasonView }) {
   );
 }
 
-/** Rank after each match, 1st at the top. One series per row, so no legend. */
-export function Results({ cards }: { cards: ResultCard[] }) {
+const DAY = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
+/** The last few matches: score, result, top scorer (with his league team) and the league team that scored most. */
+export function Results({ cards, year, images }: { cards: ResultCard[]; year: number; images: Map<string, string> }) {
+  if (!cards.length) return null;
   return (
     <section className="panel" aria-labelledby="results-title">
-      <h2 id="results-title">Latest matches</h2>
+      <div className="section-head">
+        <h2 id="results-title">Latest matches</h2>
+        <Link href={`/${year}/matches`} className="more">All matches</Link>
+      </div>
       <ul className="results">
-        {cards.map((c) => (
-          <li key={c.match.id}>
-            <Link href={`/matches/${c.match.id}`} className="result">
+        {cards.map(({ match: m, topPlayer: p, topOwner: o }) => (
+          <li key={m.id}>
+            <Link href={`/matches/${m.id}`} className="result">
               <span className="result-no">
-                Match {c.match.match_no}
-                {c.match.team1 && c.match.team2 && <span className="fixture"><TeamTag team={c.match.team1} /> <TeamTag team={c.match.team2} /></span>}
+                <span>Match {m.match_no}</span>
+                {m.starts_at && <span>{DAY.format(new Date(m.starts_at))}</span>}
               </span>
-              {c.topPlayer && (
-                <span className="result-line">
-                  <span>{c.topPlayer.name}</span><span className="num">{pts(c.topPlayer.points)}</span>
+              {m.team1 && m.team2 && (
+                <span className="result-teams">
+                  {([[m.team1, m.score1, 1], [m.team2, m.score2, 2]] as const).map(([team, score, no]) => (
+                    <span key={no} className={`result-team${m.winner_team_no === no ? " won" : ""}`}>
+                      <TeamTag team={team} /><span>{team}</span><span className="num">{score ?? ""}</span>
+                    </span>
+                  ))}
                 </span>
               )}
-              {c.topOwner && (
-                <span className="result-line muted">
-                  <span className="who"><span className="swatch" style={{ background: ownerColour(c.topOwner.owner) }} aria-hidden />Best owner: {c.topOwner.owner}</span>
-                  <span className="num">{pts(c.topOwner.points)}</span>
+              {m.result && <span className="result-text">{m.result}</span>}
+              {(p || o) && (
+                <span className="result-picks">
+                  {p && (
+                    <span className="result-line">
+                      <span className="result-player">
+                        <Avatar name={p.name} image={images.get(p.id)} size="sm" />
+                        <span className="result-name">
+                          <span>{p.name}</span>
+                          <span className="small muted">Top scorer{p.owner ? <> for <span className="who" title={p.owner}><span className="swatch" style={{ background: ownerColour(p.owner) }} aria-hidden />{p.team}</span></> : ", unsold"}</span>
+                        </span>
+                      </span>
+                      <span className="num strong">{pts(p.points)}</span>
+                    </span>
+                  )}
+                  {o && (
+                    <span className="result-line">
+                      <span className="small muted">Best team <span className="who" title={o.owner}><span className="swatch" style={{ background: ownerColour(o.owner) }} aria-hidden />{o.team}</span></span>
+                      <span className="num">{pts(o.points)}</span>
+                    </span>
+                  )}
                 </span>
               )}
             </Link>
@@ -101,13 +129,14 @@ export function Leaders({ leaders, images, ownedOnly = false }: { leaders: Leade
   );
 }
 
-export function SeasonPage({ view, race, results, leaders, images, years }:
-  { view: SeasonView; race: PointsView; results: ResultCard[]; leaders: Leader[]; images: Map<string, string>; years: number[] }) {
+export function SeasonPage({ view, race, results, leaders, images, years, extras }:
+  { view: SeasonView; race: PointsView; results: ResultCard[]; leaders: Leader[]; images: Map<string, string>; years: number[];
+    extras: Record<string, OwnerExtra> }) {
   return (
     <>
       <SeasonHero view={view} />
       <SeasonTabsRow years={years} active={view.year} />
-      <YourSeason view={view} />
+      <YourSeason view={view} extras={extras} />
       <div className="home">
         <StandingsBoard view={view} />
         <div className="stack">
@@ -125,7 +154,7 @@ export function SeasonPage({ view, race, results, leaders, images, years }:
               <RaceChart view={race} all />
             </section>
           )}
-          <Results cards={results} />
+          <Results cards={results} year={view.year} images={images} />
           <Leaders leaders={leaders} images={images} ownedOnly={view.ownedOnly} />
         </div>
       </div>

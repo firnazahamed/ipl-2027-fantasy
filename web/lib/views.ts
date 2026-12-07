@@ -133,19 +133,26 @@ export function holders(b: SeasonBundle, week: number | null): Map<string, { own
 
 export type ResultCard = {
   match: Match;
-  topPlayer: { id: string; name: string; points: number } | null;
-  topOwner: { owner: string; points: number } | null;
+  topPlayer: { id: string; name: string; points: number; owner: string | null; team: string | null } | null;
+  topOwner: { owner: string; team: string; points: number } | null;
 };
 
 export function recentResults(b: SeasonBundle, n: number): ResultCard[] {
   const done = b.matches.filter((m) => m.status === "complete").slice(-n).reverse();
+  const byWeek = new Map<number | null, ReturnType<typeof holders>>();
+  const held = (w: number | null) => byWeek.get(w) ?? byWeek.set(w, holders(b, w)).get(w)!;
+  const teams = new Map(b.owners.map((o) => [o.owner, o.team_name || o.owner]));
   return done.map((match) => {
     const pp = b.playerPoints.filter((p) => p.match_id === match.id).sort((x, y) => y.total - x.total)[0];
     const op = b.ownerPoints.filter((p) => p.match_id === match.id).sort((x, y) => y.points - x.points)[0];
     return {
       match,
-      topPlayer: pp ? { id: pp.player_id, name: b.players.get(pp.player_id) ?? pp.player_id, points: pp.total } : null,
-      topOwner: op ? { owner: op.owner, points: op.points } : null,
+      topPlayer: pp ? (() => {
+        const owner = held(match.week_no).get(pp.player_id)?.owner ?? null;
+        return { id: pp.player_id, name: b.players.get(pp.player_id) ?? pp.player_id, points: pp.total,
+          owner, team: owner ? teams.get(owner) ?? owner : null };
+      })() : null,
+      topOwner: op ? { owner: op.owner, team: teams.get(op.owner) ?? op.owner, points: op.points } : null,
     };
   });
 }

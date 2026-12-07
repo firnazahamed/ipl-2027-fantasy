@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PointsView } from "@/lib/points";
+import type { OwnerMisses } from "@/lib/yours";
 import { ownerColour, ownerStyle, pts } from "@/lib/format";
 import { BarRace } from "./BarRace";
 
@@ -119,6 +120,34 @@ export function WeekTable({ view }: { view: PointsView }) {
               <td className="num strong">{pts(o.total)}</td>
             </tr>
           ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Points left on the bench and lost to captain picks, worst first. Finished weeks only. */
+export function MissesTable({ year, rows }: { year: number; rows: OwnerMisses[] }) {
+  const sorted = [...rows].sort((a, b) => b.bench + b.captain - (a.bench + a.captain) || a.owner.localeCompare(b.owner));
+  return (
+    <div className="scroll">
+      <table className="table">
+        <thead><tr><th scope="col">Owner</th><th scope="col" className="num">On the bench</th><th scope="col" className="num">Captain picks</th>
+          <th scope="col" className="num">Total</th><th scope="col">Worst week</th></tr></thead>
+        <tbody>
+          {sorted.map((o) => {
+            const worst = [...o.weeks].sort((a, b) => b.bench + b.captain - (a.bench + a.captain))[0];
+            return (
+              <tr key={o.owner} data-owner={o.owner}>
+                <th scope="row"><span className="who"><span className="swatch" style={{ background: ownerColour(o.owner) }} aria-hidden />{o.owner}</span></th>
+                <td className="num">{pts(o.bench)}</td>
+                <td className="num">{pts(o.captain)}</td>
+                <td className="num strong">{pts(o.bench + o.captain)}</td>
+                <td className="small">{worst ? <><Link href={`/${year}/week/${worst.week}`}>Week {worst.week}</Link>: {pts(worst.bench + worst.captain)}
+                  {worst.benchTop ? <span className="muted">, {worst.benchTop.name} {pts(worst.benchTop.points)} on the bench</span> : null}</> : "–"}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -362,7 +391,7 @@ export function FocusByMatch({ view }: { view: PointsView }) {
   );
 }
 
-export function PointsBody({ view }: { view: PointsView }) {
+export function PointsBody({ view, misses }: { view: PointsView; misses: OwnerMisses[] | null }) {
   return (
     <>
       <header className="page-head">
@@ -393,6 +422,13 @@ export function PointsBody({ view }: { view: PointsView }) {
           <div className="section-head"><h2 id="weeks-title">Points by week</h2><p className="muted">Bold is the week's winner</p></div>
           <WeekTable view={view} />
         </section>
+        {misses && misses.some((m) => m.weeks.length) && (
+          <section className="panel" id="misses" aria-labelledby="misses-title">
+            <div className="section-head"><h2 id="misses-title">Points that got away</h2>
+              <p className="muted">Raw points scored on the bench, and the extra a better captain{view.year >= 2026 ? " and vice-captain" : ""} pick would have given. Finished weeks only.</p></div>
+            <MissesTable year={view.year} rows={misses} />
+          </section>
+        )}
         <section className="panel" id="breakdown" aria-labelledby="bd-title">
           <div className="section-head"><h2 id="bd-title">Where {view.focus}'s points came from</h2><p className="muted">After captain, vice-captain and sub multipliers</p></div>
           <OwnerPicker view={view} hash="breakdown" />
