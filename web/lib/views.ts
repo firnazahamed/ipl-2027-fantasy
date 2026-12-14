@@ -7,6 +7,7 @@ export type StandingRow = {
   rank: number;
   owner: string;
   team: string;
+  logo: string | null;          // team logo address
   points: number;
   gapAbove: number | null;      // points behind the owner one place above
   movement: number;             // places gained since the end of the previous week (+ = up)
@@ -49,6 +50,7 @@ export function rankOf(values: Map<string, number>): Map<string, number> {
 export function seasonView(b: SeasonBundle): SeasonView {
   const owners = b.owners.map((o) => o.owner);
   const team = new Map(b.owners.map((o) => [o.owner, o.team_name]));
+  const logo = new Map(b.owners.map((o) => [o.owner, o.logoUrl ?? null]));
   const done = b.matches.filter((m) => DONE.has(m.status));
   const byMatch = new Map<string, Map<string, number>>();
   for (const p of b.ownerPoints) {
@@ -90,6 +92,7 @@ export function seasonView(b: SeasonBundle): SeasonView {
       rank: rank.get(o)!,
       owner: o,
       team: team.get(o) ?? o,
+      logo: logo.get(o) ?? null,
       points: totals.get(o)!,
       gapAbove: null as number | null,
       movement: prevRanks ? prevRanks.get(o)! - rank.get(o)! : 0,
@@ -214,7 +217,7 @@ export const ownedOnly = (b: SeasonBundle) => (b.season.rules as { player_points
 
 export type SquadView = {
   week: number;
-  owners: { owner: string; team: string; weekPoints: number;
+  owners: { owner: string; team: string; logo: string | null; weekPoints: number;
     players: { id: string; name: string; slot: Slot; points: number; played: number }[] }[];
 };
 
@@ -229,7 +232,7 @@ export function squadView(b: SeasonBundle, week: number): SquadView {
   const ownerWeek = new Map<string, number>();
   for (const p of b.ownerPoints) if (matchIds.has(p.match_id)) ownerWeek.set(p.owner, (ownerWeek.get(p.owner) ?? 0) + p.points);
   const owners = b.owners.map((o) => ({
-    owner: o.owner, team: o.team_name, weekPoints: ownerWeek.get(o.owner) ?? 0,
+    owner: o.owner, team: o.team_name, logo: o.logoUrl ?? null, weekPoints: ownerWeek.get(o.owner) ?? 0,
     players: b.lineups.filter((l) => l.week_no === week && l.owner === o.owner)
       .sort((x, y) => x.position - y.position)
       .map((l) => ({ id: l.player_id, name: b.players.get(l.player_id) ?? l.player_id, slot: l.slot,

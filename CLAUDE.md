@@ -15,7 +15,7 @@ draft loaders. Deployed in December 2026 (see Next steps).
 provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
 matches and puts every one in the same week as the 2026 history; `jobs/ingest.py --dry-run` reports idle.
 
-Supabase migrations: the user has run 001-010 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`;
+Supabase migrations: the user has run 001-011 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`;
 009 `propose_new_player` and `matches.result/venue/score1/score2`, filled for 2019-2026 by `scripts/backfill_match_info.py`;
 only 2025 match 58, the abandoned game ESPN's fixtures page no longer lists, has no result line). The league uses a draft, not an
 auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py`. Say "draft", never "auction".
@@ -103,6 +103,13 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
   the chosen rival and dismissed alerts are kept in the browser (localStorage `sic-rival-<year>`, `sic-pb-seen`).
 - **Admin tools** (migration 010, admin page): add a player to the unsold pool (known player keeps his ESPN id, else an `x-`
   placeholder), take one out or put him back, edit team/role/overseas/price, add or remove points corrections.
+- **Team logos** (migration 011), new in 2027: seasons before 2027 never show one (`FIRST_LOGO_SEASON`). `season_owners.logo`
+  is a path in the public Storage bucket `team-logos`; a season without one shows the owner's latest earlier logo from 2027 on
+  (`getTeamLogo` in `web/lib/data.ts`). League crests are SVGs drawn in code (`scripts/make_crests.py` -> `assets/crests/`,
+  uploaded and assigned to each 2027+ season's team of that name by `scripts/load_crests.py`, run after each draft load;
+  it never replaces an owner's upload). A new team name needs a new emblem in make_crests.py,
+  or the owner uploads one. Owners upload on My team (`LogoForm.tsx`: squared to 256px in the browser; the server action
+  uploads with the owner's token into `uploads/<season>/<handle>/`, which storage policies restrict to their own folder).
 - **"Now" for squads and owners** is the week of the latest finished match (`settledWeek` in `web/lib/views.ts`),
   never the latest week with any lineup: an open week's early lineups would hide everyone else's players.
 

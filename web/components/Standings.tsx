@@ -128,7 +128,7 @@ export function StandingsBoard({ view }: { view: SeasonView }) {
                 {since.moves[s.owner] > 0 ? "▲" : "▼"}{Math.abs(since.moves[s.owner])}</span> : null}
             </span>
             <span className="who-cell">
-              <Owner owner={s.owner} team={s.team} />
+              <Owner owner={s.owner} team={s.team} logo={s.logo} />
               {played && <span className="share" aria-hidden><span /></span>}
             </span>
             <LastMatch points={s.lastMatch} move={s.matchMove} />

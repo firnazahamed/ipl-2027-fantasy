@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Career, CareerSeason, Medal } from "@/lib/career";
 import { ordinal, ownerColour, ownerStyle, pts } from "@/lib/format";
+import { TeamLogo } from "./Crest";
 import { Trophy } from "./Trophy";
 import { BadgeEmblem } from "./BadgeEmblem";
 import { Reveal } from "./Reveal";
@@ -119,7 +120,7 @@ function SeasonTable({ seasons }: { seasons: CareerSeason[] }) {
   );
 }
 
-export function OwnerCareer({ owner, c }: { owner: string; c: Career }) {
+export function OwnerCareer({ owner, c, logo }: { owner: string; c: Career; logo?: string | null }) {
   const s = c.strip;
   const partial = c.seasons.filter((x) => !x.page).map((x) => x.year);
   const full = c.seasons.filter((x) => x.page).map((x) => x.year);
@@ -127,7 +128,8 @@ export function OwnerCareer({ owner, c }: { owner: string; c: Career }) {
   return (
     <>
       <header className="page-head owner-head" style={ownerStyle(owner)}>
-        <h1>{owner}</h1>
+        <h1>{logo && <TeamLogo src={logo} size={64} className="owner-crest" />}{owner}</h1>
+        {c.seasons[0]?.team && <p className="owner-team-line">{c.seasons[0].team}</p>}
         <p className="hero-sub">
           {s.titles + s.wcTitles ? `${s.titles + s.wcTitles} title${s.titles + s.wcTitles > 1 ? "s" : ""}. ` : "No titles yet. "}
           {s.podiums} IPL podium{s.podiums === 1 ? "" : "s"} in {s.played} season{s.played === 1 ? "" : "s"}.

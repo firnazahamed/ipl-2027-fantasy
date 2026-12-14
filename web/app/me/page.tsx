@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/ActionButton";
+import { LogoForm } from "@/components/LogoForm";
 import { me } from "@/lib/auth";
 import { liveSeason, tradesFor, weekStates } from "@/lib/owner";
 import { select } from "@/lib/rest";
 import { istTime } from "@/lib/format";
-import type { Lineup } from "@/lib/data";
+import { getTeamLogo, logoUrl, type SeasonOwner, type Lineup } from "@/lib/data";
 import { cancelTrade } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,9 @@ export default async function MyTeam({ searchParams }: { searchParams: Promise<{
   const openWeeks = weeks.filter((w) => w.open);
   const sent = await select<Lineup>("lineups", { eq: { season: season.year, owner: who.handle }, fresh: true });
   const trades = await tradesFor(season.year, { owner: who.handle });
+  const [team] = await select<SeasonOwner>("season_owners", { eq: { season: season.year, owner: who.handle }, fresh: true });
+  const current = team?.logo ? logoUrl(team.logo) : await getTeamLogo(season.year, who.handle);
+  const crest = team ? await crestFor(team.team_name) : null;
 
   return (
     <>
@@ -97,8 +101,22 @@ export default async function MyTeam({ searchParams }: { searchParams: Promise<{
             </table>
           )}
         </section>
+        {team && (
+          <section className="panel" aria-labelledby="me-logo">
+            <div className="section-head"><h2 id="me-logo">Team logo</h2><p className="muted">{team.team_name}, {season.year}</p></div>
+            <LogoForm year={season.year} team={team.team_name} current={current} crest={crest} crestUrl={logoUrl(crest)} />
+          </section>
+        )}
         <form action="/auth/sign-out" method="post"><button type="submit">Sign out</button></form>
       </div>
     </>
   );
+}
+
+/** The league crest drawn for this team name (scripts/make_crests.py), if there is one. */
+async function crestFor(team: string): Promise<string | null> {
+  const slug = team.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/^-+|-+$/g, "").replace(/--/g, "-");
+  const path = `crests/${slug}.svg`;
+  const res = await fetch(logoUrl(path)!, { method: "HEAD", next: { revalidate: 3600 } }).catch(() => null);
+  return res?.ok ? path : null;
 }

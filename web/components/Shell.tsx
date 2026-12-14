@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ownerColour } from "@/lib/format";
 import { MainNav } from "./MainNav";
+import { TeamLogo } from "./Crest";
 import { DeadlineBanner } from "./Viewer";
 
 export function Shell({ years, market, children }: { years: number[]; market: { all: number[]; priced: number[] }; children: ReactNode }) {
@@ -29,12 +30,13 @@ export function Shell({ years, market, children }: { years: number[]; market: { 
   );
 }
 
-export function Owner({ owner, team, size = "md" }: { owner: string; team?: string; size?: "md" | "lg" }) {
+export function Owner({ owner, team, logo, size = "md" }: { owner: string; team?: string; logo?: string | null; size?: "md" | "lg" }) {
+  const swatch = <span className="swatch" style={{ background: ownerColour(owner) }} aria-hidden />;
   return (
-    <Link href={`/owners/${owner}`} className={`owner owner-${size}`}>
-      <span className="swatch" style={{ background: ownerColour(owner) }} aria-hidden />
+    <Link href={`/owners/${owner}`} className={`owner owner-${size}${logo ? " has-logo" : ""}`}>
+      {logo ? <TeamLogo src={logo} size={size === "lg" ? 52 : 34} /> : swatch}
       <span className="owner-text">
-        <span className="owner-name">{owner}</span>
+        <span className="owner-name">{logo && swatch}{owner}</span>
         {team && <span className="owner-team">{team}</span>}
       </span>
     </Link>

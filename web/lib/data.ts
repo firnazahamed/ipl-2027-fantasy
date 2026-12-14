@@ -4,7 +4,9 @@ import { select } from "./rest";
 
 export type Season = { year: number; competition: string; status: "setup" | "live" | "complete";
   rules?: { lineup?: Partial<Record<"xi_size" | "max_overseas" | "min_batters" | "min_bowlers" | "min_wicketkeepers", number>> } };
-export type SeasonOwner = { season: number; owner: string; team_name: string };
+export type SeasonOwner = { season: number; owner: string; team_name: string;
+  logo?: string | null;       // path in the "team-logos" bucket (migration 011)
+  logoUrl?: string | null };  // filled in on load: this season's logo, else the owner's latest earlier one
 export type Week = { season: number; week_no: number; label: string | null; lock_at: string | null };
 export type Match = {
   id: string; season: number; match_no: number; week_no: number | null;
@@ -55,6 +57,25 @@ export const getPlayers = cache(async (): Promise<Map<string, string>> => {
   return new Map(rows.map((p) => [p.id, p.name]));
 });
 
+/** Public address of a logo in the "team-logos" storage bucket. */
+export function logoUrl(path: string | null | undefined): string | null {
+  const base = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  return path && base ? `${base}/storage/v1/object/public/team-logos/${path}` : null;
+}
+
+// Every season's teams ("*" so this still works before migration 011 adds the logo column).
+const getAllTeams = cache(async (): Promise<SeasonOwner[]> => select<SeasonOwner>("season_owners", { order: ["season.desc"] }));
+
+/** Team logos started with the 2027 season; earlier seasons never show one. */
+export const FIRST_LOGO_SEASON = 2027;
+
+/** An owner's logo for a season: that season's own, else the latest earlier season's (a new season starts with last year's). */
+export const getTeamLogo = cache(async (year: number, owner: string): Promise<string | null> => {
+  if (year < FIRST_LOGO_SEASON) return null;
+  const rows = await getAllTeams();
+  return logoUrl(rows.find((r) => r.owner === owner && r.season <= year && r.season >= FIRST_LOGO_SEASON && r.logo)?.logo);
+});
+
 export const getSeasonBundle = cache(async (year: number): Promise<SeasonBundle | null> => {
   const [season] = await select<Season>("seasons", { eq: { year } });
   if (!season) return null;
@@ -74,7 +95,8 @@ export const getSeasonBundle = cache(async (year: number): Promise<SeasonBundle 
           select: "match_id,player_id,team_no,batting,bowling,fielding,bonus,total,breakdown", in: { match_id: ids } }),
       ])
     : [[], []];
-  return { season, owners, weeks, matches, ownerPoints, adjustments, lineups, playerPoints, players };
+  const withLogos = await Promise.all(owners.map(async (o) => ({ ...o, logoUrl: await getTeamLogo(year, o.owner) })));
+  return { season, owners: withLogos, weeks, matches, ownerPoints, adjustments, lineups, playerPoints, players };
 });
 
 export const getHonours = cache(async (): Promise<Honour[]> =>

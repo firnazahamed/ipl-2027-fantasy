@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import type { SeasonView } from "@/lib/views";
 import type { OwnerExtra, PersonalBest } from "@/lib/yours";
 import { istTime, ordinal, ownerColour, ownerStyle, pts } from "@/lib/format";
+import { TeamLogo } from "./Crest";
 import { untilText, useMeStatus, useNow, useViewer, ViewSwitch } from "./Viewer";
 
 // Per-device choices: the rival you picked and the personal-best alerts you've dismissed.
@@ -80,7 +81,7 @@ export function YourSeason({ view, extras }: { view: SeasonView; extras: Record<
   return (
     <section className="your" style={ownerStyle(viewer.handle)} aria-labelledby="your-title">
       <div className="your-head">
-        <h2 id="your-title"><span className="swatch" style={{ background: "var(--owner)" }} aria-hidden />Your season</h2>
+        <h2 id="your-title">{row?.logo ? <TeamLogo src={row.logo} size={30} /> : <span className="swatch" style={{ background: "var(--owner)" }} aria-hidden />}Your season</h2>
         <ViewSwitch viewer={viewer} />
       </div>
       {fresh.length > 0 && (

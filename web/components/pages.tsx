@@ -209,7 +209,7 @@ export function SquadsBody({ year, view, weeks, teams = new Map(), subs, mode = 
             return (
               <section key={o.owner} className="panel squad" data-owner={o.owner} style={ownerStyle(o.owner)}>
                 <div className="squad-head">
-                  <Owner owner={o.owner} team={o.team} />
+                  <Owner owner={o.owner} team={o.team} logo={o.logo} />
                   <span className="num big">{pts(o.weekPoints)}</span>
                 </div>
                 <ul className="squad-list">

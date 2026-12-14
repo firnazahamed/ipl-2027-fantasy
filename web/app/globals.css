@@ -134,7 +134,15 @@ h2 { font-size: 16px; letter-spacing: -0.005em; }
 .crumb { margin: 0 0 8px; color: var(--ink-2); font-size: 13px; }
 .crumb a { text-decoration: none; }
 .crumb a:hover { color: var(--field); }
-.owner-head h1 { border-left: 6px solid var(--owner); padding-left: 16px; }
+.owner-head h1 { border-left: 6px solid var(--owner); padding-left: 16px; display: flex; align-items: center; gap: 14px; }
+.owner-team-line { margin: 6px 0 0 22px; color: var(--ink-2); font-weight: 600; }
+.your-head h2 .team-crest { margin-right: 2px; }
+.logo-form { display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: center; }
+.logo-now { display: grid; justify-items: center; gap: 6px; min-width: 120px; }
+.logo-empty { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 18px; border: 2px dashed var(--line); color: var(--ink-2); font-size: 28px; }
+.logo-actions { display: grid; gap: 10px; flex: 1 1 260px; }
+.logo-actions p { margin: 0; }
+.logo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .progress { display: flex; gap: 4px; margin-top: 26px; }
 .progress-week { flex: 1; text-decoration: none; min-width: 0; }
@@ -183,6 +191,9 @@ html[data-me] .home-live .leaders-side { display: none; }
 .swatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; }
 .owner-text { display: grid; min-width: 0; }
 .owner-name { font-weight: 600; }
+.team-crest { flex: none; object-fit: contain; }
+.owner.has-logo .owner-name { display: inline-flex; align-items: center; gap: 6px; }
+.owner.has-logo .owner-name .swatch { width: 8px; height: 8px; border-radius: 2px; }
 .owner-team { color: var(--ink-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .owner:hover .owner-name { text-decoration: underline; text-decoration-color: var(--field); }
 .who { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }

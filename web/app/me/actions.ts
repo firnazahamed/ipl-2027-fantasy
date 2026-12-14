@@ -2,7 +2,8 @@
 // Everything an owner or the admin can change. Each call runs as the signed-in
 // owner; the database functions (migration 004) check who is allowed to do what.
 import { updateTag } from "next/cache";
-import { DbError, rpc } from "@/lib/auth";
+import { accessToken, DbError, me, rpc } from "@/lib/auth";
+import { select } from "@/lib/rest";
 
 export type Result = { ok: true; message: string } | { ok: false; error: string };
 
@@ -82,4 +83,37 @@ export async function adjustPoints(year: number, owner: string, delta: number, r
 
 export async function removeAdjustment(id: number): Promise<Result> {
   return attempt(() => rpc("admin_remove_adjustment", { p_id: id }), "Removed.");
+}
+
+// ── Team logo ────────────────────────────────────────────────────────────────
+
+const LOGO_TYPES: Record<string, string> = { "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg" };
+
+/** Stores an owner's logo in the "team-logos" bucket (their own folder, migration 011) and sets it for the season.
+ *  The picture arrives already squared and shrunk in the browser. The previous upload, if any, is removed. */
+export async function uploadLogo(year: number, form: FormData): Promise<Result> {
+  const file = form.get("logo");
+  if (!(file instanceof File) || !LOGO_TYPES[file.type]) return { ok: false, error: "Pick a PNG, JPEG or WebP picture." };
+  if (file.size > 1_000_000) return { ok: false, error: "That picture is too big (1 MB at most)." };
+  const [who, token] = await Promise.all([me(), accessToken()]);
+  if (!who?.handle || !token) return { ok: false, error: "Your sign-in has expired. Sign in again." };
+  const base = process.env.SUPABASE_URL!.replace(/\/$/, ""), key = process.env.SUPABASE_PUBLISHABLE_KEY!;
+  const path = `uploads/${year}/${who.handle}/${Date.now()}.${LOGO_TYPES[file.type]}`;
+  const auth = { apikey: key, Authorization: `Bearer ${token}` };
+  const up = await fetch(`${base}/storage/v1/object/team-logos/${path}`, {
+    method: "POST", cache: "no-store", headers: { ...auth, "Content-Type": file.type, "Cache-Control": "31536000" },
+    body: Buffer.from(await file.arrayBuffer()),
+  });
+  if (!up.ok) return { ok: false, error: `The upload didn't go through (${up.status}). Try again.` };
+  const [current] = await select<{ logo?: string | null }>("season_owners", { eq: { season: year, owner: who.handle }, fresh: true });
+  const result = await attempt(() => rpc("set_team_logo", { p_season: year, p_path: path }), "Logo saved. It shows across the site now.");
+  if (result.ok && current?.logo?.startsWith(`uploads/${year}/${who.handle}/`)) {
+    await fetch(`${base}/storage/v1/object/team-logos/${current.logo}`, { method: "DELETE", cache: "no-store", headers: auth }).catch(() => null);
+  }
+  return result;
+}
+
+/** Back to the league crest for the team's name (or to last season's logo when there is no crest). */
+export async function restoreCrest(year: number, crest: string | null): Promise<Result> {
+  return attempt(() => rpc("set_team_logo", { p_season: year, p_path: crest }), crest ? "Back to the league crest." : "Logo removed.");
 }
