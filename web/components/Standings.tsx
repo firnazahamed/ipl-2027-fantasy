@@ -3,6 +3,7 @@
 // The home table. On a live season it remembers (on this device only) what the table looked like at your
 // last visit; when new matches have been played since, rows slide from their old places, points count up
 // from what you last saw, and each row shows the places it moved. Nothing moves on a visit with no change.
+import { ShareTable } from "./ShareTable";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { SeasonView, StandingRow } from "@/lib/views";
 import { ordinal, ownerColour, ownerStyle, pts } from "@/lib/format";
@@ -102,8 +103,8 @@ export function StandingsBoard({ view }: { view: SeasonView }) {
   return (
     <section className="board" aria-labelledby="board-title">
       <div className="section-head">
-        <h2 id="board-title">Table</h2>
-        {played && <p className="muted">After match {view.lastMatchNo ?? view.matchesDone}. The bar shows each total against the leader&apos;s.</p>}
+        <h2 id="board-title">Table{played && <span className="board-when">after match {view.lastMatchNo ?? view.matchesDone}</span>}</h2>
+        {played && <ShareTable year={view.year} matchNo={view.lastMatchNo} />}
       </div>
       <div className="row row-head" aria-hidden>
         <span /><span />

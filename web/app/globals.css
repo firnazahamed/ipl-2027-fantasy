@@ -595,6 +595,10 @@ button, .button-link {
 button:hover, .button-link:hover { background: var(--surface-2); border-color: var(--quiet); }
 button:active:not(:disabled), .button-link:active { transform: scale(0.97); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
+.board-when { margin-left: 10px; font: 500 14px/1 var(--body); color: var(--ink-2); }
+.share-table { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; font-size: 13.5px; font-weight: 600;
+  color: var(--field); border-color: color-mix(in srgb, var(--field) 35%, transparent); white-space: nowrap; }
+.share-table:hover { background: var(--field-wash); border-color: var(--field); }
 .primary { background: var(--field); color: #fff; border-color: var(--field); font-weight: 600; box-shadow: var(--shadow-1); }
 .primary:hover { background: var(--field-deep); border-color: var(--field-deep); }
 .danger { color: var(--down); border-color: color-mix(in srgb, var(--down) 40%, transparent); }
