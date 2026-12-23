@@ -16,6 +16,7 @@ const LINKS: { href: string; label: string; match: RegExp; season?: "all" | "mar
   { href: "/unsold", label: "Unsold", match: /^\/(\d{4}\/)?unsold/, season: "market" },
   { href: "/players", label: "Players", match: /^\/players/ },
   { href: "/stats", label: "Stats", match: /^\/(\d{4}\/)?stats/, season: "priced" },
+  { href: "/retentions", label: "Retentions", match: /^\/retentions/ },
   { href: "/honours", label: "Honours", match: /^\/(honours|owners)/ },
   { href: "/calculator", label: "Calculator", match: /^\/calculator/ },
 ];

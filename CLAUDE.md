@@ -15,7 +15,7 @@ draft loaders. Deployed in December 2026 (see Next steps).
 provider had to be switched on in Supabase); `scripts/load_fixtures.py` on IPL 2026 (`--dry-run`) finds all 74
 matches and puts every one in the same week as the 2026 history; `jobs/ingest.py --dry-run` reports idle.
 
-Supabase migrations: the user has run 001-011 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`;
+Supabase migrations: the user has run 001-012 (005, then 004 again, then 006; 007 `players.image`; 008 `player_match_points.unsplit`;
 009 `propose_new_player` and `matches.result/venue/score1/score2`, filled for 2019-2026 by `scripts/backfill_match_info.py`;
 only 2025 match 58, the abandoned game ESPN's fixtures page no longer lists, has no result line). The league uses a draft, not an
 auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py`. Say "draft", never "auction".
@@ -110,6 +110,12 @@ auction: `season_players.drafted`, squad value `'draft'`, `scripts/load_draft.py
   it never replaces an owner's upload). A new team name needs a new emblem in make_crests.py,
   or the owner uploads one. Owners upload on My team (`LogoForm.tsx`: squared to 256px in the browser; the server action
   uploads with the owner's token into `uploads/<season>/<handle>/`, which storage policies restrict to their own folder).
+- **Retentions page** (`/retentions`, `web/lib/retentions.ts`): next season's retention options from the latest real season with
+  draft rounds (`season_players.draft_owner` / `draft_round`, migration 012, loaded from the draft-day workbook's "Team wise" sheet by
+  `scripts/load_draft_order.py`, which also marks that draft's retentions and RTMs). Only the end-of-season squad: per owner and round,
+  whoever held that slot after trades (followed through `trades` in order), plus any player who went out injured unless he ended
+  in another squad, so no player is an option for two owners. Price = base price (retained: listed price - 3; RTM: list price;
+  late signing: price of the player he replaced) + 3. Retained in both of the last two drafts = "RTM only". 2026 draft order: `../../Summer-2026/Summer is coming - IPL 2026 - Draft day.xlsx`.
 - **"Now" for squads and owners** is the week of the latest finished match (`settledWeek` in `web/lib/views.ts`),
   never the latest week with any lineup: an open week's early lineups would hide everyone else's players.
 

@@ -15,6 +15,8 @@ works out owner points and refreshes the website. Each run is safe to repeat.
    `python3 scripts/load_draft.py 2027 --draft draft.csv --unsold unsold.csv --owners owners.csv --dry-run`,
    check the warnings, then run without `--dry-run`. `owners.csv` holds each owner's Google
    account email, which is how sign-in knows who is who.
+   Then `python3 scripts/load_draft_order.py 2027 <draft-day .xlsx>` records who picked whom in which round
+   (the Retentions page uses it for the following year).
 3. **Team logos**: `python3 scripts/load_crests.py` gives each team its league crest (teams keep last season's logo
    otherwise; owners can upload their own on My team). A new team name has no crest until one is drawn in
    `scripts/make_crests.py`.

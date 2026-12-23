@@ -41,6 +41,8 @@ ALIASES = {
     "smaran ravichandran": "ravichandran smaran", "steve smith": "steven smith",
     "swastik chhikara": "swastik chikara", "tanush kotiyan": "tanush kotian",
     "tom kohler-cadmore": "tom kohler cadmore", "vaibhav suryavanshi": "vaibhav sooryavanshi",
+    # 2026 draft-day sheet
+    "r smaran": "ravichandran smaran", "tejasvi singh": "tejasvi dahiya", "mitch owen": "mitchell owen",
     "viijayakanth viyaskanth": "vijayakanth viyaskanth", "vishwanath pratap singh": "vishwanath singh",
     "vyshak vijaykumar": "vijaykumar vyshak", "wanindu hasaranga de silva": "wanindu hasaranga",
     "yudhvir singh charak": "yudhvir singh",
